@@ -65,7 +65,10 @@ func (pol *Policy) compileOtherDestsReference(
 
 		for i, dst := range otherDests {
 			// Tailscale writes a destination the document repeats once.
-			if slices.ContainsFunc(otherDests[:i], func(o Alias) bool { return o.String() == dst.String() }) {
+			if slices.ContainsFunc(
+				otherDests[:i],
+				func(o Alias) bool { return o.String() == dst.String() },
+			) {
 				continue
 			}
 
@@ -569,9 +572,11 @@ func TestCompileGrantsDoesNotWriteIntoPolicy(t *testing.T) {
 	// decoders leave spare capacity.
 	grants := make([]Grant, 1, 4)
 	grants[0] = Grant{
-		Sources:           Aliases{up("user1@")},
-		Destinations:      Aliases{tp("tag:server")},
-		InternetProtocols: []ProtocolPort{{Ports: []tailcfg.PortRange{tailcfg.PortRangeAny}}},
+		Sources:      Aliases{up("user1@")},
+		Destinations: Aliases{tp("tag:server")},
+		InternetProtocols: []ProtocolPort{
+			{Ports: []tailcfg.PortRange{tailcfg.PortRangeAny}},
+		},
 	}
 
 	pol := &Policy{

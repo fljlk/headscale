@@ -232,7 +232,11 @@ func (o ownerIndex) in(p netip.Prefix, fn func(ownerAddr)) {
 
 	p = p.Masked()
 
-	i, _ := slices.BinarySearchFunc(o.addrs, p.Addr(), func(a ownerAddr, t netip.Addr) int { return a.addr.Compare(t) })
+	i, _ := slices.BinarySearchFunc(
+		o.addrs,
+		p.Addr(),
+		func(a ownerAddr, t netip.Addr) int { return a.addr.Compare(t) },
+	)
 	for ; i < len(o.addrs) && p.Contains(o.addrs[i].addr); i++ {
 		fn(o.addrs[i])
 	}
@@ -507,7 +511,10 @@ func (c sourceCache) get(
 // strings returns the SrcIPs of the sources. Both flags follow from the
 // sources, so every grant sharing them asks the same. The slice is shared
 // and clipped, so a caller appending to it copies.
-func (s *grantSources) strings(hasWildcard, hasDangerAll bool, nodes views.Slice[types.NodeView]) []string {
+func (s *grantSources) strings(
+	hasWildcard, hasDangerAll bool,
+	nodes views.Slice[types.NodeView],
+) []string {
 	if !s.built {
 		s.strs = slices.Clip(buildSrcIPStrings(s.all, hasWildcard, hasDangerAll, nodes))
 		s.built = true
@@ -550,7 +557,11 @@ func (pol *Policy) compileOneViaGrant(
 		internetProtocols:    grant.InternetProtocols,
 		srcIPStrings:         srcIPStrings,
 		srcSet:               matcher.ParseSrcs(srcIPStrings),
-		keyPrefix:            fmt.Sprintf("via:%v|%s|", grant.Via, strings.Join(srcIPStrings, ",")),
+		keyPrefix: fmt.Sprintf(
+			"via:%v|%s|",
+			grant.Via,
+			strings.Join(srcIPStrings, ","),
+		),
 	}
 
 	via.keys = map[string]string{"[]": via.keyPrefix + "[]"}
@@ -721,7 +732,10 @@ func (pol *Policy) compileOtherDests(
 
 		for i, dst := range otherDests {
 			// Tailscale writes a destination the document repeats once.
-			if slices.ContainsFunc(otherDests[:i], func(o Alias) bool { return o.String() == dst.String() }) {
+			if slices.ContainsFunc(
+				otherDests[:i],
+				func(o Alias) bool { return o.String() == dst.String() },
+			) {
 				continue
 			}
 
@@ -904,7 +918,10 @@ func nodeOnlyMatchers(
 			matchers = append(matchers, ownSelfRules(cg, node, userIdx).matchers...)
 		case grantCategoryVia:
 			for _, rule := range viaRules(cg, node) {
-				matchers = append(matchers, matcher.MatchFromFilterRuleSrcs(rule, cg.via.srcSet))
+				matchers = append(
+					matchers,
+					matcher.MatchFromFilterRuleSrcs(rule, cg.via.srcSet),
+				)
 			}
 		}
 	}
@@ -1226,7 +1243,8 @@ func viaServes(cg *compiledGrant, node types.NodeView) bool {
 	subnets := node.SubnetRoutes()
 
 	return slices.ContainsFunc(prefixes, func(dst netip.Prefix) bool {
-		return slices.ContainsFunc(subnets, dst.Overlaps) || util.TheInternet().OverlapsPrefix(dst)
+		return slices.ContainsFunc(subnets, dst.Overlaps) ||
+			util.TheInternet().OverlapsPrefix(dst)
 	})
 }
 
@@ -1291,7 +1309,10 @@ func viaSources(grants []compiledGrant, node types.NodeView) []matcher.Match {
 
 	for i := range grants {
 		if cg := &grants[i]; cg.via != nil && viaServes(cg, node) {
-			srcs = append(srcs, matcher.MatchFromFilterRuleSrcs(tailcfg.FilterRule{}, cg.via.srcSet))
+			srcs = append(
+				srcs,
+				matcher.MatchFromFilterRuleSrcs(tailcfg.FilterRule{}, cg.via.srcSet),
+			)
 		}
 	}
 
@@ -1313,7 +1334,10 @@ func siblingSelfSources(
 ) map[uint]map[types.NodeID]bool {
 	out := map[uint]map[types.NodeID]bool{}
 
-	if !slices.ContainsFunc(grants, func(cg compiledGrant) bool { return cg.self != nil }) {
+	if !slices.ContainsFunc(
+		grants,
+		func(cg compiledGrant) bool { return cg.self != nil },
+	) {
 		return out
 	}
 
@@ -1326,7 +1350,8 @@ func siblingSelfSources(
 
 		for _, r := range router.SubnetRoutes() {
 			owners.in(r, func(o ownerAddr) {
-				if o.uid == owner || out[owner][o.node.ID()] || !selfSource(grants, o.uid, o.node, userIdx) {
+				if o.uid == owner || out[owner][o.node.ID()] ||
+					!selfSource(grants, o.uid, o.node, userIdx) {
 					return
 				}
 
@@ -1344,15 +1369,23 @@ func siblingSelfSources(
 
 // selfSource reports whether d is a source of an autogroup:self rule of its
 // user uid.
-func selfSource(grants []compiledGrant, uid uint, d types.NodeView, userIdx userNodeIndex) bool {
+func selfSource(
+	grants []compiledGrant,
+	uid uint,
+	d types.NodeView,
+	userIdx userNodeIndex,
+) bool {
 	for i := range grants {
 		if grants[i].self == nil {
 			continue
 		}
 
-		if slices.ContainsFunc(userSelfRules(&grants[i], uid, userIdx).matchers, func(m matcher.Match) bool {
-			return m.SrcsContainsIPs(d.IPs()...)
-		}) {
+		if slices.ContainsFunc(
+			userSelfRules(&grants[i], uid, userIdx).matchers,
+			func(m matcher.Match) bool {
+				return m.SrcsContainsIPs(d.IPs()...)
+			},
+		) {
 			return true
 		}
 	}

@@ -899,7 +899,11 @@ func TestNodeCanApproveRoute(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Initialize all policy manager implementations
-			policyManagers, err := PolicyManagersForTest([]byte(tt.policy), users, types.Nodes{&tt.node}.ViewSlice())
+			policyManagers, err := PolicyManagersForTest(
+				[]byte(tt.policy),
+				users,
+				types.Nodes{&tt.node}.ViewSlice(),
+			)
 			if tt.name == "empty policy" {
 				// We expect this one to have a valid but empty policy
 				require.NoError(t, err)
@@ -919,7 +923,12 @@ func TestNodeCanApproveRoute(t *testing.T) {
 						t.Errorf("NodeCanApproveRoute() mismatch (-want +got):\n%s", diff)
 					}
 
-					assert.Equal(t, tt.canApprove, result, "Unexpected route approval result")
+					assert.Equal(
+						t,
+						tt.canApprove,
+						result,
+						"Unexpected route approval result",
+					)
 				})
 			}
 		})

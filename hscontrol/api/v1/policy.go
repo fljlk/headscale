@@ -68,7 +68,10 @@ func registerPolicy(api huma.API, b Backend) {
 		case types.PolicyModeDB:
 			p, err := b.State.GetPolicy()
 			if err != nil {
-				return nil, huma.Error500InternalServerError("loading ACL from database", err)
+				return nil, huma.Error500InternalServerError(
+					"loading ACL from database",
+					err,
+				)
 			}
 
 			out := &getPolicyOutput{}
@@ -89,7 +92,10 @@ func registerPolicy(api huma.API, b Backend) {
 
 			data, err := io.ReadAll(f)
 			if err != nil {
-				return nil, huma.Error500InternalServerError("reading policy from file", err)
+				return nil, huma.Error500InternalServerError(
+					"reading policy from file",
+					err,
+				)
 			}
 
 			out := &getPolicyOutput{}
@@ -119,7 +125,8 @@ func registerPolicy(api huma.API, b Backend) {
 			)
 		}
 
-		updated, cs, err := b.State.UpdatePolicy([]byte(in.Body.Policy)) //nolint:contextcheck // the policy store has a deadline of its own, under the policy lock
+		//nolint:contextcheck // the policy store has a deadline of its own, under the policy lock
+		updated, cs, err := b.State.UpdatePolicy([]byte(in.Body.Policy))
 		b.Change(cs...)
 
 		if err != nil {

@@ -18,7 +18,6 @@ func TestSplitDestinationAndPort(t *testing.T) {
 		wantNoError bool
 	}{
 		// --- Non-bracketed inputs (existing behavior, unchanged) ---
-
 		// Hostnames and tags
 		{"git-server:*", "git-server", "*", nil, true},
 		{"example-host-1:*", "example-host-1", "*", nil, true},
@@ -57,11 +56,23 @@ func TestSplitDestinationAndPort(t *testing.T) {
 		{"[::]:*", "::", "*", nil, true},
 
 		// Full-length IPv6
-		{"[2001:0db8:85a3:0000:0000:8a2e:0370:7334]:443", "2001:0db8:85a3:0000:0000:8a2e:0370:7334", "443", nil, true},
+		{
+			"[2001:0db8:85a3:0000:0000:8a2e:0370:7334]:443",
+			"2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+			"443",
+			nil,
+			true,
+		},
 
 		// --- Bracketed IPv6 CIDR: [addr]/prefix:port ---
 
-		{"[fd7a:115c:a1e0::2905]/128:80,443", "fd7a:115c:a1e0::2905/128", "80,443", nil, true},
+		{
+			"[fd7a:115c:a1e0::2905]/128:80,443",
+			"fd7a:115c:a1e0::2905/128",
+			"80,443",
+			nil,
+			true,
+		},
 		{"[fd7a:115c:a1e0::1]/128:22", "fd7a:115c:a1e0::1/128", "22", nil, true},
 		{"[2001:db8::1]/32:443", "2001:db8::1/32", "443", nil, true},
 		{"[::1]/128:*", "::1/128", "*", nil, true},
@@ -126,26 +137,51 @@ func TestSplitDestinationAndPort(t *testing.T) {
 
 			if tc.wantNoError {
 				if err != nil {
-					t.Fatalf("splitDestinationAndPort(%q) unexpected error: %v", tc.input, err)
+					t.Fatalf(
+						"splitDestinationAndPort(%q) unexpected error: %v",
+						tc.input,
+						err,
+					)
 				}
 
 				if dst != tc.wantDst {
-					t.Errorf("splitDestinationAndPort(%q) dst = %q, want %q", tc.input, dst, tc.wantDst)
+					t.Errorf(
+						"splitDestinationAndPort(%q) dst = %q, want %q",
+						tc.input,
+						dst,
+						tc.wantDst,
+					)
 				}
 
 				if port != tc.wantPort {
-					t.Errorf("splitDestinationAndPort(%q) port = %q, want %q", tc.input, port, tc.wantPort)
+					t.Errorf(
+						"splitDestinationAndPort(%q) port = %q, want %q",
+						tc.input,
+						port,
+						tc.wantPort,
+					)
 				}
 
 				return
 			}
 
 			if err == nil {
-				t.Fatalf("splitDestinationAndPort(%q) = (%q, %q, nil), want error wrapping %v", tc.input, dst, port, tc.wantErrIs)
+				t.Fatalf(
+					"splitDestinationAndPort(%q) = (%q, %q, nil), want error wrapping %v",
+					tc.input,
+					dst,
+					port,
+					tc.wantErrIs,
+				)
 			}
 
 			if !errors.Is(err, tc.wantErrIs) {
-				t.Errorf("splitDestinationAndPort(%q) error = %v, want error wrapping %v", tc.input, err, tc.wantErrIs)
+				t.Errorf(
+					"splitDestinationAndPort(%q) error = %v, want error wrapping %v",
+					tc.input,
+					err,
+					tc.wantErrIs,
+				)
 			}
 		})
 	}
@@ -169,7 +205,12 @@ func TestParsePort(t *testing.T) {
 	for _, test := range tests {
 		result, err := parsePort(test.input)
 		if err != nil && err.Error() != test.err {
-			t.Errorf("parsePort(%q) error = %v, expected error = %v", test.input, err, test.err)
+			t.Errorf(
+				"parsePort(%q) error = %v, expected error = %v",
+				test.input,
+				err,
+				test.err,
+			)
 		}
 
 		if err == nil && test.err != "" {
@@ -191,7 +232,15 @@ func TestParsePortRange(t *testing.T) {
 		{"80", []tailcfg.PortRange{{First: 80, Last: 80}}, ""},
 		{"80-90", []tailcfg.PortRange{{First: 80, Last: 90}}, ""},
 		{"80,90", []tailcfg.PortRange{{First: 80, Last: 80}, {First: 90, Last: 90}}, ""},
-		{"80-91,92,93-95", []tailcfg.PortRange{{First: 80, Last: 91}, {First: 92, Last: 92}, {First: 93, Last: 95}}, ""},
+		{
+			"80-91,92,93-95",
+			[]tailcfg.PortRange{
+				{First: 80, Last: 91},
+				{First: 92, Last: 92},
+				{First: 93, Last: 95},
+			},
+			"",
+		},
 		{"*", []tailcfg.PortRange{tailcfg.PortRangeAny}, ""},
 		{"80-", nil, "invalid port range format"},
 		{"-90", nil, "invalid port range format"},
@@ -209,11 +258,20 @@ func TestParsePortRange(t *testing.T) {
 	for _, test := range tests {
 		result, err := parsePortRange(test.input)
 		if err != nil && err.Error() != test.err {
-			t.Errorf("parsePortRange(%q) error = %v, expected error = %v", test.input, err, test.err)
+			t.Errorf(
+				"parsePortRange(%q) error = %v, expected error = %v",
+				test.input,
+				err,
+				test.err,
+			)
 		}
 
 		if err == nil && test.err != "" {
-			t.Errorf("parsePortRange(%q) expected error = %v, got nil", test.input, test.err)
+			t.Errorf(
+				"parsePortRange(%q) expected error = %v, got nil",
+				test.input,
+				test.err,
+			)
 		}
 
 		if diff := cmp.Diff(result, test.expected); diff != "" {

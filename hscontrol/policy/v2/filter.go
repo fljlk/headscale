@@ -121,7 +121,9 @@ func (pol *Policy) compileFilterRules(
 
 // allowAllPolicy is the rule a policy without acls or grants stands for.
 var allowAllPolicy = sync.OnceValue(func() *Policy {
-	pol, err := unmarshalPolicy([]byte(`{"acls":[{"action":"accept","src":["*"],"dst":["*:*"]}]}`))
+	pol, err := unmarshalPolicy(
+		[]byte(`{"acls":[{"action":"accept","src":["*"],"dst":["*:*"]}]}`),
+	)
 	if err != nil {
 		panic(err)
 	}
@@ -132,7 +134,10 @@ var allowAllPolicy = sync.OnceValue(func() *Policy {
 // noRulesFilter is the filter of a policy without acls or grants. As on SaaS,
 // its sources are the tailnet's ranges and approved routes, not every address,
 // or a host on an exit node's network could open connections to its clients.
-func noRulesFilter(users types.Users, nodes views.Slice[types.NodeView]) []tailcfg.FilterRule {
+func noRulesFilter(
+	users types.Users,
+	nodes views.Slice[types.NodeView],
+) []tailcfg.FilterRule {
 	return globalFilterRules(allowAllPolicy().compileGrants(users, nodes))
 }
 

@@ -124,7 +124,9 @@ func TestSSHCheckAuthFollowsSourceOwner(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newTestStateForSSHCheck(t)
-			_, err := s.SetPolicy([]byte(`{"tagOwners":{"tag:ci":["ssh-user@"],"tag:ops":["ssh-user@"]}}`))
+			_, err := s.SetPolicy(
+				[]byte(`{"tagOwners":{"tag:ci":["ssh-user@"],"tag:ops":["ssh-user@"]}}`),
+			)
 			require.NoError(t, err)
 
 			src, dst := types.NodeID(1), types.NodeID(2)
@@ -163,7 +165,10 @@ func TestSSHCheckAuthFollowsSourceOwner(t *testing.T) {
 				_, err = s.DeleteNode(node)
 				require.NoError(t, err)
 			case "rekey":
-				_, ok = s.nodeStore.UpdateNode(src, func(n *types.Node) { n.NodeKey = key.NewNode().Public() })
+				_, ok = s.nodeStore.UpdateNode(
+					src,
+					func(n *types.Node) { n.NodeKey = key.NewNode().Public() },
+				)
 				require.True(t, ok)
 			case "same_tags":
 				_, ok = s.nodeStore.UpdateNode(src, func(n *types.Node) {

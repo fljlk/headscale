@@ -153,21 +153,36 @@ func TestParsing(t *testing.T) {
 }`,
 			want: []tailcfg.FilterRule{
 				{
-					SrcIPs: []string{"100.115.94.0-100.127.255.255", "100.64.0.0-100.115.91.255", "fd7a:115c:a1e0::/48"},
+					SrcIPs: []string{
+						"100.115.94.0-100.127.255.255",
+						"100.64.0.0-100.115.91.255",
+						"fd7a:115c:a1e0::/48",
+					},
 					DstPorts: []tailcfg.NetPortRange{
 						{IP: "100.100.100.100", Ports: tailcfg.PortRangeAny},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
 				{
-					SrcIPs: []string{"100.115.94.0-100.127.255.255", "100.64.0.0-100.115.91.255", "fd7a:115c:a1e0::/48"},
+					SrcIPs: []string{
+						"100.115.94.0-100.127.255.255",
+						"100.64.0.0-100.115.91.255",
+						"fd7a:115c:a1e0::/48",
+					},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.100.100.100", Ports: tailcfg.PortRange{First: 53, Last: 53}},
+						{
+							IP:    "100.100.100.100",
+							Ports: tailcfg.PortRange{First: 53, Last: 53},
+						},
 					},
 					IPProto: []int{ProtocolUDP},
 				},
 				{
-					SrcIPs: []string{"100.115.94.0-100.127.255.255", "100.64.0.0-100.115.91.255", "fd7a:115c:a1e0::/48"},
+					SrcIPs: []string{
+						"100.115.94.0-100.127.255.255",
+						"100.64.0.0-100.115.91.255",
+						"fd7a:115c:a1e0::/48",
+					},
 					DstPorts: []tailcfg.NetPortRange{
 						{IP: "100.100.100.100", Ports: tailcfg.PortRangeAny},
 					},
@@ -202,7 +217,11 @@ func TestParsing(t *testing.T) {
 `,
 			want: []tailcfg.FilterRule{
 				{
-					SrcIPs: []string{"100.115.94.0-100.127.255.255", "100.64.0.0-100.115.91.255", "fd7a:115c:a1e0::/48"},
+					SrcIPs: []string{
+						"100.115.94.0-100.127.255.255",
+						"100.64.0.0-100.115.91.255",
+						"fd7a:115c:a1e0::/48",
+					},
 					DstPorts: []tailcfg.NetPortRange{
 						{IP: "100.100.100.100", Ports: tailcfg.PortRangeAny},
 					},
@@ -343,7 +362,11 @@ func TestParsing(t *testing.T) {
 `,
 			want: []tailcfg.FilterRule{
 				{
-					SrcIPs: []string{"100.115.94.0-100.127.255.255", "100.64.0.0-100.115.91.255", "fd7a:115c:a1e0::/48"},
+					SrcIPs: []string{
+						"100.115.94.0-100.127.255.255",
+						"100.64.0.0-100.115.91.255",
+						"fd7a:115c:a1e0::/48",
+					},
 					DstPorts: []tailcfg.NetPortRange{
 						{IP: "100.100.100.100", Ports: tailcfg.PortRangeAny},
 					},
@@ -462,8 +485,12 @@ func TestCompileSSHPolicy_UserMapping(t *testing.T) {
 			want: &tailcfg.SSHPolicy{Rules: []*tailcfg.SSHRule{
 				{
 					Principals: user2Principal,
-					SSHUsers:   map[string]string{"0": "", "root": "", "ssh-it-user": "ssh-it-user"},
-					Action:     acceptAction,
+					SSHUsers: map[string]string{
+						"0":           "",
+						"root":        "",
+						"ssh-it-user": "ssh-it-user",
+					},
+					Action: acceptAction,
 				},
 			}},
 		},
@@ -489,8 +516,14 @@ func TestCompileSSHPolicy_UserMapping(t *testing.T) {
 			want: &tailcfg.SSHPolicy{Rules: []*tailcfg.SSHRule{
 				{
 					Principals: user2Principal,
-					SSHUsers:   map[string]string{"0": "", "root": "", "ubuntu": "ubuntu", "admin": "admin", "deploy": "deploy"},
-					Action:     acceptAction,
+					SSHUsers: map[string]string{
+						"0":      "",
+						"root":   "",
+						"ubuntu": "ubuntu",
+						"admin":  "admin",
+						"deploy": "deploy",
+					},
+					Action: acceptAction,
 				},
 			}},
 		},
@@ -590,15 +623,26 @@ func TestCompileSSHPolicy_UserMapping(t *testing.T) {
 						Action:       "accept",
 						Sources:      SSHSrcAliases{gp("group:admins")},
 						Destinations: SSHDstAliases{tp("tag:server")},
-						Users:        []SSHUser{SSHUser(AutoGroupNonRoot), "root", "ubuntu", "admin"},
+						Users: []SSHUser{
+							SSHUser(AutoGroupNonRoot),
+							"root",
+							"ubuntu",
+							"admin",
+						},
 					},
 				},
 			},
 			want: &tailcfg.SSHPolicy{Rules: []*tailcfg.SSHRule{
 				{
 					Principals: user2Principal,
-					SSHUsers:   map[string]string{"0": "", "*": "=", "root": "root", "ubuntu": "ubuntu", "admin": "admin"},
-					Action:     acceptAction,
+					SSHUsers: map[string]string{
+						"0":      "",
+						"*":      "=",
+						"root":   "root",
+						"ubuntu": "ubuntu",
+						"admin":  "admin",
+					},
+					Action: acceptAction,
 				},
 			}},
 		},
@@ -615,10 +659,12 @@ func TestCompileSSHPolicy_UserMapping(t *testing.T) {
 				},
 				SSHs: []SSH{
 					{
-						Action:       "accept",
-						Sources:      SSHSrcAliases{gp("group:admins")},
-						Destinations: SSHDstAliases{tp("tag:server")}, // Only tag:server, not tag:database
-						Users:        []SSHUser{"ssh-it-user"},
+						Action:  "accept",
+						Sources: SSHSrcAliases{gp("group:admins")},
+						Destinations: SSHDstAliases{
+							tp("tag:server"),
+						}, // Only tag:server, not tag:database
+						Users: []SSHUser{"ssh-it-user"},
 					},
 				},
 			},
@@ -630,7 +676,12 @@ func TestCompileSSHPolicy_UserMapping(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			require.NoError(t, tt.policy.validate())
 
-			got, err := tt.policy.compileSSHPolicy("unused-server-url", users, tt.targetNode.View(), nodes.ViewSlice())
+			got, err := tt.policy.compileSSHPolicy(
+				"unused-server-url",
+				users,
+				tt.targetNode.View(),
+				nodes.ViewSlice(),
+			)
 			require.NoError(t, err)
 
 			if diff := cmp.Diff(tt.want, got); diff != "" {
@@ -759,7 +810,10 @@ func TestCompileSSHPolicy_LocalpartMapping(t *testing.T) {
 						Action:       "accept",
 						Sources:      SSHSrcAliases{agp("autogroup:member")},
 						Destinations: SSHDstAliases{tp("tag:server")},
-						Users:        []SSHUser{SSHUser("localpart:*@example.com"), "root"},
+						Users: []SSHUser{
+							SSHUser("localpart:*@example.com"),
+							"root",
+						},
 					},
 				},
 			},
@@ -843,7 +897,11 @@ func TestCompileSSHPolicy_LocalpartMapping(t *testing.T) {
 				{Name: "dave+sshuser", Email: "dave+sshuser@example.com", ID: 10},
 			},
 			nodes: func() types.Nodes {
-				specialUser := types.User{Name: "dave+sshuser", Email: "dave+sshuser@example.com", ID: 10}
+				specialUser := types.User{
+					Name:  "dave+sshuser",
+					Email: "dave+sshuser@example.com",
+					ID:    10,
+				}
 				n := types.Node{
 					Hostname: "special-device",
 					IPv4:     createAddr("100.64.0.10"),
@@ -996,7 +1054,10 @@ func TestCompileSSHPolicy_LocalpartMapping(t *testing.T) {
 			require.NoError(t, tt.policy.validate())
 
 			got, err := tt.policy.compileSSHPolicy(
-				"unused-server-url", testUsers, tt.targetNode.View(), testNodes.ViewSlice(),
+				"unused-server-url",
+				testUsers,
+				tt.targetNode.View(),
+				testNodes.ViewSlice(),
 			)
 			require.NoError(t, err)
 
@@ -1050,7 +1111,12 @@ func TestCompileSSHPolicy_CheckAction(t *testing.T) {
 
 	require.NoError(t, policy.validate())
 
-	sshPolicy, err := policy.compileSSHPolicy("unused-server-url", users, nodeTaggedServer.View(), nodes.ViewSlice())
+	sshPolicy, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		nodeTaggedServer.View(),
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicy)
 	require.Len(t, sshPolicy.Rules, 1)
@@ -1183,14 +1249,21 @@ func TestSSHIntegrationReproduction(t *testing.T) {
 	// Updated to use autogroup:self instead of username destination (per Tailscale security model)
 	policy := &Policy{
 		Groups: Groups{
-			Group("group:integration-test"): []Username{Username("user1@"), Username("user2@")},
+			Group("group:integration-test"): []Username{
+				Username("user1@"),
+				Username("user2@"),
+			},
 		},
 		SSHs: []SSH{
 			{
-				Action:       "accept",
-				Sources:      SSHSrcAliases{gp("group:integration-test")},
-				Destinations: SSHDstAliases{agp("autogroup:self")}, // Users can SSH to their own devices
-				Users:        []SSHUser{SSHUser("ssh-it-user")},    // This is the key - specific user
+				Action:  "accept",
+				Sources: SSHSrcAliases{gp("group:integration-test")},
+				Destinations: SSHDstAliases{
+					agp("autogroup:self"),
+				}, // Users can SSH to their own devices
+				Users: []SSHUser{
+					SSHUser("ssh-it-user"),
+				}, // This is the key - specific user
 			},
 		},
 	}
@@ -1198,13 +1271,22 @@ func TestSSHIntegrationReproduction(t *testing.T) {
 	require.NoError(t, policy.validate())
 
 	// Test SSH policy compilation for node2 (owned by user2, who is in the group)
-	got, err := policy.compileSSHPolicy("unused-server-url", users, node2.View(), nodes.ViewSlice())
+	got, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node2.View(),
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 
 	want := &tailcfg.SSHPolicy{Rules: []*tailcfg.SSHRule{
 		{
 			Principals: []*tailcfg.SSHPrincipal{{NodeIP: "100.64.0.2"}},
-			SSHUsers:   map[string]string{"0": "", "root": "", "ssh-it-user": "ssh-it-user"},
+			SSHUsers: map[string]string{
+				"0":           "",
+				"root":        "",
+				"ssh-it-user": "ssh-it-user",
+			},
 			Action: &tailcfg.SSHAction{
 				Accept:                    true,
 				AllowAgentForwarding:      true,
@@ -1249,13 +1331,24 @@ func TestSSHJSONSerialization(t *testing.T) {
 
 	require.NoError(t, policy.validate())
 
-	got, err := policy.compileSSHPolicy("unused-server-url", users, node.View(), nodes.ViewSlice())
+	got, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node.View(),
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 
 	want := &tailcfg.SSHPolicy{Rules: []*tailcfg.SSHRule{
 		{
 			Principals: []*tailcfg.SSHPrincipal{{NodeIP: "100.64.0.1"}},
-			SSHUsers:   map[string]string{"0": "", "root": "", "ssh-it-user": "ssh-it-user", "ubuntu": "ubuntu", "admin": "admin"},
+			SSHUsers: map[string]string{
+				"0":           "",
+				"root":        "",
+				"ssh-it-user": "ssh-it-user",
+				"ubuntu":      "ubuntu",
+				"admin":       "admin",
+			},
 			Action: &tailcfg.SSHAction{
 				Accept:                    true,
 				AllowAgentForwarding:      true,
@@ -1371,7 +1464,11 @@ func TestCompileFilterRulesForNodeWithAutogroupSelf(t *testing.T) {
 		}
 
 		if !found {
-			t.Errorf("expected source IP %s to be covered by generated SrcIPs %v", expectedIP, rule.SrcIPs)
+			t.Errorf(
+				"expected source IP %s to be covered by generated SrcIPs %v",
+				expectedIP,
+				rule.SrcIPs,
+			)
 		}
 	}
 
@@ -1387,7 +1484,11 @@ func TestCompileFilterRulesForNodeWithAutogroupSelf(t *testing.T) {
 			}
 
 			if ipSet.Contains(addr) {
-				t.Errorf("SECURITY VIOLATION: source IP %s should not be included but found in SrcIP %s", excludedIP, srcEntry)
+				t.Errorf(
+					"SECURITY VIOLATION: source IP %s should not be included but found in SrcIP %s",
+					excludedIP,
+					srcEntry,
+				)
 			}
 		}
 	}
@@ -1417,7 +1518,11 @@ func TestCompileFilterRulesForNodeWithAutogroupSelf(t *testing.T) {
 		}
 
 		if !found {
-			t.Errorf("expected destination IP %s to be included, got: %v", expectedIP, actualDestIPs)
+			t.Errorf(
+				"expected destination IP %s to be included, got: %v",
+				expectedIP,
+				actualDestIPs,
+			)
 		}
 	}
 
@@ -1433,7 +1538,11 @@ func TestCompileFilterRulesForNodeWithAutogroupSelf(t *testing.T) {
 			}
 
 			if ipSet.Contains(addr) {
-				t.Errorf("SECURITY: destination IP %s should not be included but found in dest %s", excludedIP, destIP)
+				t.Errorf(
+					"SECURITY: destination IP %s should not be included but found in dest %s",
+					excludedIP,
+					destIP,
+				)
 			}
 		}
 	}
@@ -1507,11 +1616,17 @@ func TestTagUserMutualExclusivity(t *testing.T) {
 			require.NoError(t, parseErr)
 
 			if ipSet.Contains(netip.MustParseAddr("100.64.0.10")) {
-				t.Errorf("user-owned node should not reach tag:server without explicit grant (got dest %s)", dst.IP)
+				t.Errorf(
+					"user-owned node should not reach tag:server without explicit grant (got dest %s)",
+					dst.IP,
+				)
 			}
 
 			if ipSet.Contains(netip.MustParseAddr("100.64.0.11")) {
-				t.Errorf("user-owned node should not reach tag:database without explicit grant (got dest %s)", dst.IP)
+				t.Errorf(
+					"user-owned node should not reach tag:database without explicit grant (got dest %s)",
+					dst.IP,
+				)
 			}
 		}
 	}
@@ -1609,8 +1724,11 @@ func TestUserToTagCrossIdentityGrant(t *testing.T) {
 		}
 	}
 
-	assert.True(t, foundUser1Src,
-		"explicit user1@ -> tag:server ACL should allow user1 devices to reach tagged node")
+	assert.True(
+		t,
+		foundUser1Src,
+		"explicit user1@ -> tag:server ACL should allow user1 devices to reach tagged node",
+	)
 
 	// user2 should NOT appear as a source.
 	for _, rule := range rules {
@@ -1619,7 +1737,10 @@ func TestUserToTagCrossIdentityGrant(t *testing.T) {
 			require.NoError(t, parseErr)
 
 			if ipSet.Contains(netip.MustParseAddr("100.64.0.2")) {
-				t.Errorf("user2 should not reach tag:server (found in SrcIP %s)", srcEntry)
+				t.Errorf(
+					"user2 should not reach tag:server (found in SrcIP %s)",
+					srcEntry,
+				)
 			}
 		}
 	}
@@ -1695,11 +1816,23 @@ func TestAutogroupTagged(t *testing.T) {
 	// Should contain all tagged nodes
 	assert.True(t, taggedIPs.Contains(*ap("100.64.0.10")), "should include tag:server")
 	assert.True(t, taggedIPs.Contains(*ap("100.64.0.11")), "should include tag:database")
-	assert.True(t, taggedIPs.Contains(*ap("100.64.0.12")), "should include tag:web,tag:prod")
+	assert.True(
+		t,
+		taggedIPs.Contains(*ap("100.64.0.12")),
+		"should include tag:web,tag:prod",
+	)
 
 	// Should NOT contain user-owned nodes
-	assert.False(t, taggedIPs.Contains(*ap("100.64.0.1")), "should not include user1 node")
-	assert.False(t, taggedIPs.Contains(*ap("100.64.0.2")), "should not include user2 node")
+	assert.False(
+		t,
+		taggedIPs.Contains(*ap("100.64.0.1")),
+		"should not include user1 node",
+	)
+	assert.False(
+		t,
+		taggedIPs.Contains(*ap("100.64.0.2")),
+		"should not include user2 node",
+	)
 
 	// Test ACL filtering: all tagged nodes should be able to reach user nodes
 	tests := []struct {
@@ -1728,7 +1861,11 @@ func TestAutogroupTagged(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			rules := policy.compileFilterRulesForNode(users, tt.sourceNode, nodes.ViewSlice())
+			rules := policy.compileFilterRulesForNode(
+				users,
+				tt.sourceNode,
+				nodes.ViewSlice(),
+			)
 
 			// Verify all expected destinations are reachable
 			for _, expectedDest := range tt.shouldReach {
@@ -1737,7 +1874,8 @@ func TestAutogroupTagged(t *testing.T) {
 				for _, rule := range rules {
 					for _, dstPort := range rule.DstPorts {
 						// DstPort.IP is CIDR notation like "100.64.0.1/32"
-						if strings.HasPrefix(dstPort.IP, expectedDest+"/") || dstPort.IP == expectedDest {
+						if strings.HasPrefix(dstPort.IP, expectedDest+"/") ||
+							dstPort.IP == expectedDest {
 							found = true
 							break
 						}
@@ -1748,7 +1886,12 @@ func TestAutogroupTagged(t *testing.T) {
 					}
 				}
 
-				assert.True(t, found, "Expected to find destination %s in rules", expectedDest)
+				assert.True(
+					t,
+					found,
+					"Expected to find destination %s in rules",
+					expectedDest,
+				)
 			}
 		})
 	}
@@ -1842,7 +1985,11 @@ func TestAutogroupSelfWithSpecificUserSource(t *testing.T) {
 
 	node2 := nodes[2].View()
 	rules2 := policy.compileFilterRulesForNode(users, node2, nodes.ViewSlice())
-	assert.Empty(t, rules2, "user2's node should have no rules (user1@ devices can't match user2's self)")
+	assert.Empty(
+		t,
+		rules2,
+		"user2's node should have no rules (user1@ devices can't match user2's self)",
+	)
 }
 
 // TestAutogroupSelfWithGroupSource verifies that when a group is used as source
@@ -1931,7 +2078,12 @@ func TestSSHWithAutogroupSelfInDestination(t *testing.T) {
 		{User: new(users[1]), IPv4: ap("100.64.0.3"), Hostname: "user2-node1"},
 		{User: new(users[1]), IPv4: ap("100.64.0.4"), Hostname: "user2-node2"},
 		// Tagged node for user1 (should be excluded)
-		{User: new(users[0]), IPv4: ap("100.64.0.5"), Hostname: "user1-tagged", Tags: []string{"tag:server"}},
+		{
+			User:     new(users[0]),
+			IPv4:     ap("100.64.0.5"),
+			Hostname: "user1-tagged",
+			Tags:     []string{"tag:server"},
+		},
 	}
 
 	policy := &Policy{
@@ -1950,7 +2102,12 @@ func TestSSHWithAutogroupSelfInDestination(t *testing.T) {
 
 	// Test for user1's first node
 	node1 := nodes[0].View()
-	sshPolicy, err := policy.compileSSHPolicy("unused-server-url", users, node1, nodes.ViewSlice())
+	sshPolicy, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node1,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicy)
 	require.Len(t, sshPolicy.Rules, 1)
@@ -1958,7 +2115,12 @@ func TestSSHWithAutogroupSelfInDestination(t *testing.T) {
 	rule := sshPolicy.Rules[0]
 
 	// Principals should only include user1's untagged devices
-	require.Len(t, rule.Principals, 2, "should have 2 principals (user1's 2 untagged nodes)")
+	require.Len(
+		t,
+		rule.Principals,
+		2,
+		"should have 2 principals (user1's 2 untagged nodes)",
+	)
 
 	principalIPs := make([]string, len(rule.Principals))
 	for i, p := range rule.Principals {
@@ -1969,7 +2131,12 @@ func TestSSHWithAutogroupSelfInDestination(t *testing.T) {
 
 	// Test for user2's first node
 	node3 := nodes[2].View()
-	sshPolicy2, err := policy.compileSSHPolicy("unused-server-url", users, node3, nodes.ViewSlice())
+	sshPolicy2, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node3,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicy2)
 	require.Len(t, sshPolicy2.Rules, 1)
@@ -1977,7 +2144,12 @@ func TestSSHWithAutogroupSelfInDestination(t *testing.T) {
 	rule2 := sshPolicy2.Rules[0]
 
 	// Principals should only include user2's untagged devices
-	require.Len(t, rule2.Principals, 2, "should have 2 principals (user2's 2 untagged nodes)")
+	require.Len(
+		t,
+		rule2.Principals,
+		2,
+		"should have 2 principals (user2's 2 untagged nodes)",
+	)
 
 	principalIPs2 := make([]string, len(rule2.Principals))
 	for i, p := range rule2.Principals {
@@ -1988,11 +2160,20 @@ func TestSSHWithAutogroupSelfInDestination(t *testing.T) {
 
 	// Test for tagged node (should have no SSH rules)
 	node5 := nodes[4].View()
-	sshPolicy3, err := policy.compileSSHPolicy("unused-server-url", users, node5, nodes.ViewSlice())
+	sshPolicy3, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node5,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 
 	if sshPolicy3 != nil {
-		assert.Empty(t, sshPolicy3.Rules, "tagged nodes should not get SSH rules with autogroup:self")
+		assert.Empty(
+			t,
+			sshPolicy3.Rules,
+			"tagged nodes should not get SSH rules with autogroup:self",
+		)
 	}
 }
 
@@ -2028,7 +2209,12 @@ func TestSSHWithAutogroupSelfAndSpecificUser(t *testing.T) {
 
 	// For user1's node: should allow SSH from user1's devices
 	node1 := nodes[0].View()
-	sshPolicy, err := policy.compileSSHPolicy("unused-server-url", users, node1, nodes.ViewSlice())
+	sshPolicy, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node1,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicy)
 	require.Len(t, sshPolicy.Rules, 1)
@@ -2045,11 +2231,20 @@ func TestSSHWithAutogroupSelfAndSpecificUser(t *testing.T) {
 
 	// For user2's node: should have no rules (user1's devices can't match user2's self)
 	node3 := nodes[2].View()
-	sshPolicy2, err := policy.compileSSHPolicy("unused-server-url", users, node3, nodes.ViewSlice())
+	sshPolicy2, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node3,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 
 	if sshPolicy2 != nil {
-		assert.Empty(t, sshPolicy2.Rules, "user2 should have no SSH rules since source is user1")
+		assert.Empty(
+			t,
+			sshPolicy2.Rules,
+			"user2 should have no SSH rules since source is user1",
+		)
 	}
 }
 
@@ -2088,13 +2283,23 @@ func TestSSHWithAutogroupSelfAndGroup(t *testing.T) {
 
 	// For user1's node: should allow SSH from user1's devices only (not user2's)
 	node1 := nodes[0].View()
-	sshPolicy, err := policy.compileSSHPolicy("unused-server-url", users, node1, nodes.ViewSlice())
+	sshPolicy, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node1,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicy)
 	require.Len(t, sshPolicy.Rules, 1)
 
 	rule := sshPolicy.Rules[0]
-	require.Len(t, rule.Principals, 2, "user1 should have 2 principals (only user1's nodes)")
+	require.Len(
+		t,
+		rule.Principals,
+		2,
+		"user1 should have 2 principals (only user1's nodes)",
+	)
 
 	principalIPs := make([]string, len(rule.Principals))
 	for i, p := range rule.Principals {
@@ -2105,7 +2310,12 @@ func TestSSHWithAutogroupSelfAndGroup(t *testing.T) {
 
 	// For user3's node: should have no rules (not in group:admins)
 	node5 := nodes[4].View()
-	sshPolicy2, err := policy.compileSSHPolicy("unused-server-url", users, node5, nodes.ViewSlice())
+	sshPolicy2, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node5,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 
 	if sshPolicy2 != nil {
@@ -2123,8 +2333,18 @@ func TestSSHWithAutogroupSelfExcludesTaggedDevices(t *testing.T) {
 	nodes := types.Nodes{
 		{User: new(users[0]), IPv4: ap("100.64.0.1"), Hostname: "untagged1"},
 		{User: new(users[0]), IPv4: ap("100.64.0.2"), Hostname: "untagged2"},
-		{User: new(users[0]), IPv4: ap("100.64.0.3"), Hostname: "tagged1", Tags: []string{"tag:server"}},
-		{User: new(users[0]), IPv4: ap("100.64.0.4"), Hostname: "tagged2", Tags: []string{"tag:web"}},
+		{
+			User:     new(users[0]),
+			IPv4:     ap("100.64.0.3"),
+			Hostname: "tagged1",
+			Tags:     []string{"tag:server"},
+		},
+		{
+			User:     new(users[0]),
+			IPv4:     ap("100.64.0.4"),
+			Hostname: "tagged2",
+			Tags:     []string{"tag:web"},
+		},
 	}
 
 	policy := &Policy{
@@ -2147,7 +2367,12 @@ func TestSSHWithAutogroupSelfExcludesTaggedDevices(t *testing.T) {
 
 	// For untagged node: should only get principals from other untagged nodes
 	node1 := nodes[0].View()
-	sshPolicy, err := policy.compileSSHPolicy("unused-server-url", users, node1, nodes.ViewSlice())
+	sshPolicy, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node1,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicy)
 	require.Len(t, sshPolicy.Rules, 1)
@@ -2165,11 +2390,20 @@ func TestSSHWithAutogroupSelfExcludesTaggedDevices(t *testing.T) {
 
 	// For tagged node: should get no SSH rules
 	node3 := nodes[2].View()
-	sshPolicy2, err := policy.compileSSHPolicy("unused-server-url", users, node3, nodes.ViewSlice())
+	sshPolicy2, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node3,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 
 	if sshPolicy2 != nil {
-		assert.Empty(t, sshPolicy2.Rules, "tagged node should get no SSH rules with autogroup:self")
+		assert.Empty(
+			t,
+			sshPolicy2.Rules,
+			"tagged node should get no SSH rules with autogroup:self",
+		)
 	}
 }
 
@@ -2186,7 +2420,12 @@ func TestSSHWithAutogroupSelfAndMixedDestinations(t *testing.T) {
 		{User: new(users[0]), IPv4: ap("100.64.0.1"), Hostname: "user1-device"},
 		{User: new(users[0]), IPv4: ap("100.64.0.2"), Hostname: "user1-device2"},
 		{User: new(users[1]), IPv4: ap("100.64.0.3"), Hostname: "user2-device"},
-		{User: new(users[1]), IPv4: ap("100.64.0.4"), Hostname: "user2-router", Tags: []string{"tag:router"}},
+		{
+			User:     new(users[1]),
+			IPv4:     ap("100.64.0.4"),
+			Hostname: "user2-router",
+			Tags:     []string{"tag:router"},
+		},
 	}
 
 	policy := &Policy{
@@ -2208,14 +2447,29 @@ func TestSSHWithAutogroupSelfAndMixedDestinations(t *testing.T) {
 
 	// Test 1: Compile for user1's device (should only match autogroup:self destination)
 	node1 := nodes[0].View()
-	sshPolicy1, err := policy.compileSSHPolicy("unused-server-url", users, node1, nodes.ViewSlice())
+	sshPolicy1, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		node1,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicy1)
-	require.Len(t, sshPolicy1.Rules, 1, "user1's device should have 1 SSH rule (autogroup:self)")
+	require.Len(
+		t,
+		sshPolicy1.Rules,
+		1,
+		"user1's device should have 1 SSH rule (autogroup:self)",
+	)
 
 	// Verify autogroup:self rule has filtered sources (only same-user devices)
 	selfRule := sshPolicy1.Rules[0]
-	require.Len(t, selfRule.Principals, 2, "autogroup:self rule should only have user1's devices")
+	require.Len(
+		t,
+		selfRule.Principals,
+		2,
+		"autogroup:self rule should only have user1's devices",
+	)
 
 	selfPrincipals := make([]string, len(selfRule.Principals))
 	for i, p := range selfRule.Principals {
@@ -2227,7 +2481,12 @@ func TestSSHWithAutogroupSelfAndMixedDestinations(t *testing.T) {
 
 	// Test 2: Compile for router (should only match tag:router destination)
 	routerNode := nodes[3].View() // user2-router
-	sshPolicyRouter, err := policy.compileSSHPolicy("unused-server-url", users, routerNode, nodes.ViewSlice())
+	sshPolicyRouter, err := policy.compileSSHPolicy(
+		"unused-server-url",
+		users,
+		routerNode,
+		nodes.ViewSlice(),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, sshPolicyRouter)
 	require.Len(t, sshPolicyRouter.Rules, 1, "router should have 1 SSH rule (tag:router)")
@@ -2239,9 +2498,24 @@ func TestSSHWithAutogroupSelfAndMixedDestinations(t *testing.T) {
 		routerPrincipals[i] = p.NodeIP
 	}
 
-	require.Contains(t, routerPrincipals, "100.64.0.1", "router rule should include user1's device (unfiltered sources)")
-	require.Contains(t, routerPrincipals, "100.64.0.2", "router rule should include user1's other device (unfiltered sources)")
-	require.Contains(t, routerPrincipals, "100.64.0.3", "router rule should include user2's device (unfiltered sources)")
+	require.Contains(
+		t,
+		routerPrincipals,
+		"100.64.0.1",
+		"router rule should include user1's device (unfiltered sources)",
+	)
+	require.Contains(
+		t,
+		routerPrincipals,
+		"100.64.0.2",
+		"router rule should include user1's other device (unfiltered sources)",
+	)
+	require.Contains(
+		t,
+		routerPrincipals,
+		"100.64.0.3",
+		"router rule should include user2's device (unfiltered sources)",
+	)
 }
 
 // TestAutogroupSelfWithNonExistentUserInGroup verifies that when a group
@@ -2258,23 +2532,51 @@ func TestAutogroupSelfWithNonExistentUserInGroup(t *testing.T) {
 
 	nodes := types.Nodes{
 		// superadmin's device
-		{ID: 1, User: new(users[0]), IPv4: ap("100.64.0.1"), Hostname: "superadmin-device"},
+		{
+			ID:       1,
+			User:     new(users[0]),
+			IPv4:     ap("100.64.0.1"),
+			Hostname: "superadmin-device",
+		},
 		// admin's device
 		{ID: 2, User: new(users[1]), IPv4: ap("100.64.0.2"), Hostname: "admin-device"},
 		// direction's device
-		{ID: 3, User: new(users[2]), IPv4: ap("100.64.0.3"), Hostname: "direction-device"},
+		{
+			ID:       3,
+			User:     new(users[2]),
+			IPv4:     ap("100.64.0.3"),
+			Hostname: "direction-device",
+		},
 		// tagged servers
-		{ID: 4, IPv4: ap("100.64.0.10"), Hostname: "common-server", Tags: []string{"tag:common"}},
-		{ID: 5, IPv4: ap("100.64.0.11"), Hostname: "tech-server", Tags: []string{"tag:tech"}},
-		{ID: 6, IPv4: ap("100.64.0.12"), Hostname: "privileged-server", Tags: []string{"tag:privileged"}},
+		{
+			ID:       4,
+			IPv4:     ap("100.64.0.10"),
+			Hostname: "common-server",
+			Tags:     []string{"tag:common"},
+		},
+		{
+			ID:       5,
+			IPv4:     ap("100.64.0.11"),
+			Hostname: "tech-server",
+			Tags:     []string{"tag:tech"},
+		},
+		{
+			ID:       6,
+			IPv4:     ap("100.64.0.12"),
+			Hostname: "privileged-server",
+			Tags:     []string{"tag:privileged"},
+		},
 	}
 
 	policy := &Policy{
 		Groups: Groups{
 			// group:superadmin contains "phantom_user" who doesn't exist
-			Group("group:superadmin"): []Username{Username("superadmin@"), Username("phantom_user@")},
-			Group("group:admin"):      []Username{Username("admin@")},
-			Group("group:direction"):  []Username{Username("direction@")},
+			Group("group:superadmin"): []Username{
+				Username("superadmin@"),
+				Username("phantom_user@"),
+			},
+			Group("group:admin"):     []Username{Username("admin@")},
+			Group("group:direction"): []Username{Username("direction@")},
 		},
 		TagOwners: TagOwners{
 			Tag("tag:common"):     Owners{gp("group:superadmin")},
@@ -2284,8 +2586,12 @@ func TestAutogroupSelfWithNonExistentUserInGroup(t *testing.T) {
 		ACLs: []ACL{
 			{
 				// Rule 1: all groups -> tag:common
-				Action:  "accept",
-				Sources: []Alias{gp("group:superadmin"), gp("group:admin"), gp("group:direction")},
+				Action: "accept",
+				Sources: []Alias{
+					gp("group:superadmin"),
+					gp("group:admin"),
+					gp("group:direction"),
+				},
 				Destinations: []AliasWithPorts{
 					aliasWithPorts(tp("tag:common"), tailcfg.PortRangeAny),
 				},
@@ -2354,15 +2660,34 @@ func TestAutogroupSelfWithNonExistentUserInGroup(t *testing.T) {
 	// Test superadmin's device: should have rules with tag:common, tag:tech, tag:privileged destinations
 	// and superadmin's IP should appear in sources (partial resolution of group:superadmin works)
 	superadminNode := nodes[0].View()
-	superadminRules := policy.compileFilterRulesForNode(users, superadminNode, nodes.ViewSlice())
-	assert.True(t, containsIP(superadminRules, "100.64.0.10"), "rules should include tag:common server")
-	assert.True(t, containsIP(superadminRules, "100.64.0.11"), "rules should include tag:tech server")
-	assert.True(t, containsIP(superadminRules, "100.64.0.12"), "rules should include tag:privileged server")
+	superadminRules := policy.compileFilterRulesForNode(
+		users,
+		superadminNode,
+		nodes.ViewSlice(),
+	)
+	assert.True(
+		t,
+		containsIP(superadminRules, "100.64.0.10"),
+		"rules should include tag:common server",
+	)
+	assert.True(
+		t,
+		containsIP(superadminRules, "100.64.0.11"),
+		"rules should include tag:tech server",
+	)
+	assert.True(
+		t,
+		containsIP(superadminRules, "100.64.0.12"),
+		"rules should include tag:privileged server",
+	)
 
 	// Key assertion: superadmin's IP should appear as a source in rules
 	// despite phantom_user in group:superadmin causing a partial resolution error
-	assert.True(t, containsSrcIP(superadminRules, "100.64.0.1"),
-		"superadmin's IP should appear in sources despite phantom_user in group:superadmin")
+	assert.True(
+		t,
+		containsSrcIP(superadminRules, "100.64.0.1"),
+		"superadmin's IP should appear in sources despite phantom_user in group:superadmin",
+	)
 
 	// Test admin's device: admin is in group:admin which has NO phantom users.
 	// The key bug was: when group:superadmin (with phantom_user) appeared as a source
@@ -2377,14 +2702,21 @@ func TestAutogroupSelfWithNonExistentUserInGroup(t *testing.T) {
 	// With fix: superadmin IP preserved -> superadmin + admin + direction IPs in sources
 	assert.True(t, containsIP(adminRules, "100.64.0.10"),
 		"admin rules should include tag:common server (group:admin resolves correctly)")
-	assert.True(t, containsSrcIP(adminRules, "100.64.0.1"),
-		"superadmin's IP should be in sources for rules seen by admin (partial resolution preserved)")
+	assert.True(
+		t,
+		containsSrcIP(adminRules, "100.64.0.1"),
+		"superadmin's IP should be in sources for rules seen by admin (partial resolution preserved)",
+	)
 	assert.True(t, containsSrcIP(adminRules, "100.64.0.2"),
 		"admin's own IP should be in sources")
 
 	// Test direction's device: similar to admin, verifies group:direction sources work
 	directionNode := nodes[2].View()
-	directionRules := policy.compileFilterRulesForNode(users, directionNode, nodes.ViewSlice())
+	directionRules := policy.compileFilterRulesForNode(
+		users,
+		directionNode,
+		nodes.ViewSlice(),
+	)
 	assert.True(t, containsIP(directionRules, "100.64.0.10"),
 		"direction rules should include tag:common server")
 	assert.True(t, containsSrcIP(directionRules, "100.64.0.3"),
@@ -2411,7 +2743,10 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
@@ -2420,7 +2755,10 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
@@ -2432,14 +2770,20 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP, ProtocolUDP},
 				},
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 80, Last: 80}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 80, Last: 80},
+						},
 					},
 					IPProto: []int{ProtocolTCP, ProtocolUDP},
 				},
@@ -2448,8 +2792,14 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 80, Last: 80}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 80, Last: 80},
+						},
 					},
 					IPProto: []int{ProtocolTCP, ProtocolUDP},
 				},
@@ -2461,14 +2811,20 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
 				{
 					SrcIPs: []string{"100.64.0.2/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
@@ -2477,14 +2833,20 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
 				{
 					SrcIPs: []string{"100.64.0.2/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
@@ -2496,14 +2858,20 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 53, Last: 53}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 53, Last: 53},
+						},
 					},
 					IPProto: []int{ProtocolUDP},
 				},
@@ -2512,14 +2880,20 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 53, Last: 53}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 53, Last: 53},
+						},
 					},
 					IPProto: []int{ProtocolUDP},
 				},
@@ -2531,14 +2905,20 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
@@ -2547,8 +2927,14 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
-						{IP: "100.64.0.2/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
+						{
+							IP:    "100.64.0.2/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
 					IPProto: []int{ProtocolTCP},
 				},
@@ -2560,34 +2946,72 @@ func TestMergeFilterRules(t *testing.T) {
 				{
 					SrcIPs: []string{"100.64.0.1/32", "100.64.0.2/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
 					},
-					IPProto: []int{ProtocolTCP, ProtocolUDP, ProtocolICMP, ProtocolIPv6ICMP},
+					IPProto: []int{
+						ProtocolTCP,
+						ProtocolUDP,
+						ProtocolICMP,
+						ProtocolIPv6ICMP,
+					},
 				},
 				{
 					SrcIPs: []string{"100.64.0.1/32", "100.64.0.2/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 80, Last: 80}},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 80, Last: 80},
+						},
 					},
-					IPProto: []int{ProtocolTCP, ProtocolUDP, ProtocolICMP, ProtocolIPv6ICMP},
+					IPProto: []int{
+						ProtocolTCP,
+						ProtocolUDP,
+						ProtocolICMP,
+						ProtocolIPv6ICMP,
+					},
 				},
 				{
 					SrcIPs: []string{"100.64.0.1/32", "100.64.0.2/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.4/32", Ports: tailcfg.PortRange{First: 443, Last: 443}},
+						{
+							IP:    "100.64.0.4/32",
+							Ports: tailcfg.PortRange{First: 443, Last: 443},
+						},
 					},
-					IPProto: []int{ProtocolTCP, ProtocolUDP, ProtocolICMP, ProtocolIPv6ICMP},
+					IPProto: []int{
+						ProtocolTCP,
+						ProtocolUDP,
+						ProtocolICMP,
+						ProtocolIPv6ICMP,
+					},
 				},
 			},
 			want: []tailcfg.FilterRule{
 				{
 					SrcIPs: []string{"100.64.0.1/32", "100.64.0.2/32"},
 					DstPorts: []tailcfg.NetPortRange{
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 22, Last: 22}},
-						{IP: "100.64.0.3/32", Ports: tailcfg.PortRange{First: 80, Last: 80}},
-						{IP: "100.64.0.4/32", Ports: tailcfg.PortRange{First: 443, Last: 443}},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 22, Last: 22},
+						},
+						{
+							IP:    "100.64.0.3/32",
+							Ports: tailcfg.PortRange{First: 80, Last: 80},
+						},
+						{
+							IP:    "100.64.0.4/32",
+							Ports: tailcfg.PortRange{First: 443, Last: 443},
+						},
 					},
-					IPProto: []int{ProtocolTCP, ProtocolUDP, ProtocolICMP, ProtocolIPv6ICMP},
+					IPProto: []int{
+						ProtocolTCP,
+						ProtocolUDP,
+						ProtocolICMP,
+						ProtocolIPv6ICMP,
+					},
 				},
 			},
 		},
@@ -3588,13 +4012,23 @@ func TestBuildSrcIPStrings(t *testing.T) {
 				nodes = nodeWithRoutes
 			}
 
-			got := buildSrcIPStrings([]ResolvedAddresses{tt.resolved}, tt.hasWildcard, tt.hasDangerAll, nodes)
+			got := buildSrcIPStrings(
+				[]ResolvedAddresses{tt.resolved},
+				tt.hasWildcard,
+				tt.hasDangerAll,
+				nodes,
+			)
 
 			if tt.hasDangerAll {
 				assert.Equal(t, []string{"*"}, got)
 			} else if tt.hasWildcard {
 				assert.Contains(t, got, "100.64.0.1", "should contain the resolved IP")
-				assert.Contains(t, got, "10.0.0.0/24", "should contain approved subnet route")
+				assert.Contains(
+					t,
+					got,
+					"10.0.0.0/24",
+					"should contain approved subnet route",
+				)
 			} else {
 				assert.Equal(t, tt.want, got)
 			}
@@ -3618,8 +4052,18 @@ func TestBuildSrcIPStrings(t *testing.T) {
 	want := append(wildcard.Strings(), "100.64.0.2", "100.64.0.3")
 	slices.Sort(want)
 
-	got := buildSrcIPStrings([]ResolvedAddresses{wildcard, nodeAddrs}, true, false, emptyNodes)
-	assert.Equal(t, want, got, "node addresses must stay listed beside the wildcard range")
+	got := buildSrcIPStrings(
+		[]ResolvedAddresses{wildcard, nodeAddrs},
+		true,
+		false,
+		emptyNodes,
+	)
+	assert.Equal(
+		t,
+		want,
+		got,
+		"node addresses must stay listed beside the wildcard range",
+	)
 }
 
 func TestFilterAllowAllFix(t *testing.T) {
@@ -4317,7 +4761,10 @@ func TestCompileGrantWithAutogroupSelf_GrantPaths(t *testing.T) {
 
 			default:
 				if diff := cmp.Diff(tt.want, got); diff != "" {
-					t.Errorf("compileGrantWithAutogroupSelf() mismatch (-want +got):\n%s", diff)
+					t.Errorf(
+						"compileGrantWithAutogroupSelf() mismatch (-want +got):\n%s",
+						diff,
+					)
 				}
 			}
 		})

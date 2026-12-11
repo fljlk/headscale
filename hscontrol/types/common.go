@@ -235,7 +235,11 @@ func (rn *AuthRequest) PrepareForCache() error {
 	}
 
 	if len(data) > MaxRegistrationPayloadBytes {
-		return fmt.Errorf("%w: limit %d bytes", ErrRegistrationPayloadTooLarge, MaxRegistrationPayloadBytes)
+		return fmt.Errorf(
+			"%w: limit %d bytes",
+			ErrRegistrationPayloadTooLarge,
+			MaxRegistrationPayloadBytes,
+		)
 	}
 
 	rn.regDataJSON = string(data)

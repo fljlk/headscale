@@ -220,8 +220,12 @@ func TestIssuesRoutes(t *testing.T) {
 			hi := p.Hostinfo()
 			if hi.Valid() && hi.Hostname() == "noannounce-node1" {
 				for i := range p.AllowedIPs().Len() {
-					assert.NotEqual(t, route, p.AllowedIPs().At(i),
-						"approved-but-not-announced route should not appear in AllowedIPs")
+					assert.NotEqual(
+						t,
+						route,
+						p.AllowedIPs().At(i),
+						"approved-but-not-announced route should not appear in AllowedIPs",
+					)
 				}
 			}
 		}
@@ -1331,8 +1335,13 @@ func TestIssue3688DeletedNodeDoesNotSpinMapRequests(t *testing.T) {
 
 	// A 404 is retried with a growing backoff, a handful of polls in this
 	// window; the loop this guards against polls every ~10ms.
-	assert.Never(t, func() bool { return mapPolls.Load()-before > 20 }, 3*time.Second, 50*time.Millisecond,
-		"a deleted node's client must not re-poll /machine/map in a tight loop")
+	assert.Never(
+		t,
+		func() bool { return mapPolls.Load()-before > 20 },
+		3*time.Second,
+		50*time.Millisecond,
+		"a deleted node's client must not re-poll /machine/map in a tight loop",
+	)
 
 	// Whatever quiets the client must not hold up its re-authentication.
 	require.NoError(t, lc.Start(ctx, ipn.Options{AuthKey: authKey}))
@@ -1369,9 +1378,18 @@ func TestAuthKeyPaddedWithWhitespace(t *testing.T) {
 			user := srv.CreateUser(t, "owner")
 			key := fmt.Sprintf(format, srv.CreatePreAuthKey(t, types.UserID(user.ID)))
 
-			client, err := servertest.TryNewClient(t, srv, "phone", servertest.WithAuthKey(key))
+			client, err := servertest.TryNewClient(
+				t,
+				srv,
+				"phone",
+				servertest.WithAuthKey(key),
+			)
 			require.NoError(t, err)
-			assert.Len(t, srv.State().GetNodesByMachineKeyAllUsers(client.MachineKey()), 1)
+			assert.Len(
+				t,
+				srv.State().GetNodesByMachineKeyAllUsers(client.MachineKey()),
+				1,
+			)
 		})
 	}
 
@@ -1381,7 +1399,12 @@ func TestAuthKeyPaddedWithWhitespace(t *testing.T) {
 
 		srv := servertest.NewServer(t)
 
-		client, err := servertest.TryNewClient(t, srv, "phone", servertest.WithAuthKey(" \n"))
+		client, err := servertest.TryNewClient(
+			t,
+			srv,
+			"phone",
+			servertest.WithAuthKey(" \n"),
+		)
 		require.Error(t, err)
 
 		attempts := client.RegisterAttempts()

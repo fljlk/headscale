@@ -174,7 +174,10 @@ func TestAPIKeyWithPrefix(t *testing.T) {
 					"hskey-api-short",
 					"hskey-api-ABCDEFGHIJKL-tooshort",
 					"hskey-api-ABC$EFGHIJKL-" + strings.Repeat("a", 64),
-					"hskey-api-ABCDEFGHIJKL" + strings.Repeat("a", 64), // missing separator
+					"hskey-api-ABCDEFGHIJKL" + strings.Repeat(
+						"a",
+						64,
+					), // missing separator
 				}
 
 				for _, invalidKey := range invalidKeys {
@@ -194,7 +197,10 @@ func TestAPIKeyWithPrefix(t *testing.T) {
 				legacyPrefix := "abcdefg"
 				legacySecret := strings.Repeat("x", 32)
 				legacyKey := legacyPrefix + "." + legacySecret
-				hash, err := bcrypt.GenerateFromPassword([]byte(legacySecret), bcrypt.MinCost)
+				hash, err := bcrypt.GenerateFromPassword(
+					[]byte(legacySecret),
+					bcrypt.MinCost,
+				)
 				require.NoError(t, err)
 
 				now := time.Now()
@@ -311,7 +317,10 @@ func TestAPIKeyLazyRehashesBcrypt(t *testing.T) {
 
 	err = db.DB.Exec(
 		`INSERT INTO credentials (kind, identifier, hash, created_at) VALUES (?, ?, ?, ?)`,
-		types.CredentialAPIKey, prefix, hash, time.Now(),
+		types.CredentialAPIKey,
+		prefix,
+		hash,
+		time.Now(),
 	).Error
 	require.NoError(t, err)
 
@@ -386,7 +395,13 @@ func TestAPIKeyLastSeen(t *testing.T) {
 	}
 
 	setSeen := func(at time.Time) {
-		require.NoError(t, db.DB.Model(&types.Credential{}).Where("id = ?", key.ID).Update("last_seen", at).Error)
+		require.NoError(
+			t,
+			db.DB.Model(&types.Credential{}).
+				Where("id = ?", key.ID).
+				Update("last_seen", at).
+				Error,
+		)
 	}
 
 	require.Nil(t, seen(), "never used")
@@ -448,10 +463,18 @@ func TestAPIKeyLastSeenFromTheRow(t *testing.T) {
 
 		require.NoError(t, recordAPIKeyUse(db.DB, late, later))
 		require.NoError(t, recordAPIKeyUse(db.DB, early, t0))
-		require.True(t, later.UTC().Truncate(time.Microsecond).Equal(*read().LastSeen), "a late earlier use moved it back")
+		require.True(
+			t,
+			later.UTC().Truncate(time.Microsecond).Equal(*read().LastSeen),
+			"a late earlier use moved it back",
+		)
 
 		require.NoError(t, recordAPIKeyUse(db.DB, again, later.Add(time.Second)))
-		require.True(t, later.UTC().Truncate(time.Microsecond).Equal(*read().LastSeen), "a second write inside the interval")
+		require.True(
+			t,
+			later.UTC().Truncate(time.Microsecond).Equal(*read().LastSeen),
+			"a second write inside the interval",
+		)
 	}
 
 	t.Run("sqlite", func(t *testing.T) {
@@ -519,41 +542,65 @@ func TestCredentialTimesInAnyZone(t *testing.T) {
 	test := func(t *testing.T, db *HSDatabase) {
 		t.Helper()
 
-		local := time.Local //nolint:gosmopolitan // the server's zone is what the test varies
+		//nolint:gosmopolitan // the server's zone is what the test varies
+		local := time.Local
 
-		t.Cleanup(func() { time.Local = local }) //nolint:gosmopolitan // the server's zone is what the test varies
+		//nolint:gosmopolitan // the server's zone is what the test varies
+		t.Cleanup(func() { time.Local = local })
 
 		for serverName, server := range zones {
 			for storedName, stored := range zones {
-				time.Local = server //nolint:gosmopolitan // the server's zone is what the test varies
+				//nolint:gosmopolitan // the server's zone is what the test varies
+				time.Local = server
 				name := "server " + serverName + ", stored " + storedName
 
-				soon, _, err := db.CreateAPIKey(new(time.Now().Add(30 * time.Minute).In(stored)))
+				soon, _, err := db.CreateAPIKey(
+					new(time.Now().Add(30 * time.Minute).In(stored)),
+				)
 				require.NoError(t, err)
 
 				_, err = db.AuthenticateAPIKey(soon)
 				require.NoError(t, err, "%s: expires in 30 minutes", name)
 
-				gone, _, err := db.CreateAPIKey(new(time.Now().Add(-30 * time.Minute).In(stored)))
+				gone, _, err := db.CreateAPIKey(
+					new(time.Now().Add(-30 * time.Minute).In(stored)),
+				)
 				require.NoError(t, err)
 
 				_, err = db.AuthenticateAPIKey(gone)
-				require.ErrorIs(t, err, ErrAPIKeyExpired, "%s: expired 30 minutes ago", name)
+				require.ErrorIs(
+					t,
+					err,
+					ErrAPIKeyExpired,
+					"%s: expired 30 minutes ago",
+					name,
+				)
 			}
 
-			time.Local = server //nolint:gosmopolitan // the server's zone is what the test varies
+			//nolint:gosmopolitan // the server's zone is what the test varies
+			time.Local = server
 
 			_, key, err := db.CreateAPIKey(nil)
 			require.NoError(t, err)
 			require.NoError(t, db.RevokeAPIKey(key.ID))
 
-			removed, err := db.DestroyRevokedCredentialsBefore(time.Now().Add(-30 * time.Minute))
+			removed, err := db.DestroyRevokedCredentialsBefore(
+				time.Now().Add(-30 * time.Minute),
+			)
 			require.NoError(t, err)
 			require.Zero(t, removed, "server %s: revoked after the cutoff", serverName)
 
-			removed, err = db.DestroyRevokedCredentialsBefore(time.Now().Add(30 * time.Minute))
+			removed, err = db.DestroyRevokedCredentialsBefore(
+				time.Now().Add(30 * time.Minute),
+			)
 			require.NoError(t, err)
-			require.Equal(t, int64(1), removed, "server %s: revoked before the cutoff", serverName)
+			require.Equal(
+				t,
+				int64(1),
+				removed,
+				"server %s: revoked before the cutoff",
+				serverName,
+			)
 		}
 	}
 

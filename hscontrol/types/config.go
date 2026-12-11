@@ -38,9 +38,13 @@ const (
 )
 
 var (
-	errInvalidPKCEMethod            = errors.New("pkce.method must be either 'plain' or 'S256'")
-	errURLSyntax                    = errors.New("invalid URL syntax")
-	ErrNoPrefixConfigured           = errors.New("no IPv4 or IPv6 prefix configured, minimum one prefix is required")
+	errInvalidPKCEMethod = errors.New(
+		"pkce.method must be either 'plain' or 'S256'",
+	)
+	errURLSyntax          = errors.New("invalid URL syntax")
+	ErrNoPrefixConfigured = errors.New(
+		"no IPv4 or IPv6 prefix configured, minimum one prefix is required",
+	)
 	ErrInvalidAllocationStrategy    = errors.New("invalid prefix allocation strategy")
 	ErrPrefixOutsideTailscaleRanges = errors.New("prefix outside the Tailscale ranges")
 )
@@ -59,7 +63,9 @@ func DefaultChallengeResolvers() []string {
 
 // IPAllocationStrategy is how new node IPs are picked. "" decodes without
 // error to the zero value (unset).
-type IPAllocationStrategy string //nolint:recvcheck // UnmarshalText needs a pointer; the rest read the value
+//
+//nolint:recvcheck // UnmarshalText needs a pointer; the rest read the value
+type IPAllocationStrategy string
 
 const (
 	// IPAllocationStrategySequential takes the next free address after
@@ -71,7 +77,9 @@ const (
 
 // PolicyMode is where the policy is stored. "" decodes without error to the
 // zero value (unset).
-type PolicyMode string //nolint:recvcheck // UnmarshalText needs a pointer; the rest read the value
+//
+//nolint:recvcheck // UnmarshalText needs a pointer; the rest read the value
+type PolicyMode string
 
 const (
 	// PolicyModeDB keeps the policy in the database, set with `headscale
@@ -163,7 +171,9 @@ type NodeConfig struct {
 //   - A name Tailscale or a wrapped library uses stays as it is.
 //   - A repeating timer is a duration named *_interval; 0 turns it off.
 //   - A listen address ends in listen_addr.
-type Config struct { //nolint:recvcheck // MarshalJSON reads a value, so a Config value is redacted too
+//
+//nolint:recvcheck // MarshalJSON reads a value, so a Config value is redacted too
+type Config struct {
 	// ServerURL is the URL clients connect to, with its `http://` or
 	// `https://` scheme, e.g. `https://headscale.example.com:443`. A trailing
 	// slash is trimmed on load. The hostname cannot be the same as
@@ -460,7 +470,9 @@ func (c DNSChallengeConfig) ProviderNameText() (string, bool) {
 
 // NewProvider builds the provider ProviderSettings names, handing secret
 // each string setting under its full config key.
-func (c DNSChallengeConfig) NewProvider(secret func(key, value string) (string, error)) (hsdns.Provider, error) {
+func (c DNSChallengeConfig) NewProvider(
+	secret func(key, value string) (string, error),
+) (hsdns.Provider, error) {
 	return hsdns.NewProvider(
 		c.ProviderName(),
 		c.ProviderSettings,
@@ -1172,7 +1184,14 @@ func (d DNSConfig) NameserverWarnings() []string {
 	check := func(key string, nameservers []string) {
 		for _, ns := range nameservers {
 			if !validNameserver(ns) {
-				warnings = append(warnings, fmt.Sprintf("invalid nameserver %q in %s, ignoring", redactedURL(ns), key))
+				warnings = append(
+					warnings,
+					fmt.Sprintf(
+						"invalid nameserver %q in %s, ignoring",
+						redactedURL(ns),
+						key,
+					),
+				)
 			}
 		}
 	}

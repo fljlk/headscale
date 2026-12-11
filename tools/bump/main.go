@@ -150,7 +150,14 @@ func cmdRun(ctx context.Context) error {
 		}
 	}
 
-	carried, err := startBranch(ctx, r, runCfg.Remote, runCfg.Base, runCfg.Branch, open != nil)
+	carried, err := startBranch(
+		ctx,
+		r,
+		runCfg.Remote,
+		runCfg.Base,
+		runCfg.Branch,
+		open != nil,
+	)
 	if errors.Is(err, errRebaseConflict) {
 		_ = commentOnce(ctx, r, slug, open.Number,
 			"The commits pushed by hand here no longer rebase onto "+runCfg.Base+

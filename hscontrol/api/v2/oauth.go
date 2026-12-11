@@ -49,7 +49,12 @@ func oauthTokenHandler(b Backend) http.HandlerFunc {
 
 		err := r.ParseForm()
 		if err != nil {
-			writeOAuthError(w, http.StatusBadRequest, "invalid_request", "could not parse request body")
+			writeOAuthError(
+				w,
+				http.StatusBadRequest,
+				"invalid_request",
+				"could not parse request body",
+			)
 
 			return
 		}
@@ -74,21 +79,34 @@ func oauthTokenHandler(b Backend) http.HandlerFunc {
 		}
 
 		if secret == "" {
-			writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "missing client credentials")
+			writeOAuthError(
+				w,
+				http.StatusUnauthorized,
+				"invalid_client",
+				"missing client credentials",
+			)
 
 			return
 		}
 
 		client, err := b.State.AuthenticateOAuthClient(secret)
 		if err != nil {
-			writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "invalid client credentials")
+			writeOAuthError(
+				w,
+				http.StatusUnauthorized,
+				"invalid_client",
+				"invalid client credentials",
+			)
 
 			return
 		}
 
 		// Optional space-delimited scope/tags narrow the token to a subset of the
 		// client's grant.
-		scopes, badScope, ok := narrowScopes(client.Scopes, strings.Fields(r.PostForm.Get("scope")))
+		scopes, badScope, ok := narrowScopes(
+			client.Scopes,
+			strings.Fields(r.PostForm.Get("scope")),
+		)
 		if !ok {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_scope",
 				"scope "+badScope+" is not granted to this client")
@@ -106,9 +124,19 @@ func oauthTokenHandler(b Backend) http.HandlerFunc {
 
 		expiry := time.Now().Add(accessTokenTTL)
 
-		tokenStr, token, err := b.State.MintAccessToken(client.ClientID, scopes, tags, &expiry)
+		tokenStr, token, err := b.State.MintAccessToken(
+			client.ClientID,
+			scopes,
+			tags,
+			&expiry,
+		)
 		if err != nil {
-			writeOAuthError(w, http.StatusInternalServerError, "server_error", "could not mint access token")
+			writeOAuthError(
+				w,
+				http.StatusInternalServerError,
+				"server_error",
+				"could not mint access token",
+			)
 
 			return
 		}
@@ -192,7 +220,8 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Pragma", "no-cache")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v) //nolint:errchkjson // best-effort response write of a known-safe value
+	//nolint:errchkjson // best-effort response write of a known-safe value
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 // writeOAuthError emits an RFC 6749 §5.2 error body, which the x/oauth2 client

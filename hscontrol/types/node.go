@@ -32,12 +32,16 @@ import (
 
 var (
 	ErrNodeAddressesInvalid = errors.New("parsing node addresses")
-	ErrHostnameTooLong      = errors.New("hostname too long, cannot accept more than 255 ASCII chars")
-	ErrNodeHasNoGivenName   = errors.New("node has no given name")
-	ErrNodeUserHasNoName    = errors.New("node user has no name")
-	ErrCannotRemoveAllTags  = errors.New("cannot remove all tags from node")
-	ErrInvalidNodeView      = errors.New("cannot convert invalid NodeView to tailcfg.Node")
-	ErrExpiryOutOfRange     = errors.New(
+	ErrHostnameTooLong      = errors.New(
+		"hostname too long, cannot accept more than 255 ASCII chars",
+	)
+	ErrNodeHasNoGivenName  = errors.New("node has no given name")
+	ErrNodeUserHasNoName   = errors.New("node user has no name")
+	ErrCannotRemoveAllTags = errors.New("cannot remove all tags from node")
+	ErrInvalidNodeView     = errors.New(
+		"cannot convert invalid NodeView to tailcfg.Node",
+	)
+	ErrExpiryOutOfRange = errors.New(
 		"key expiry is outside the years 0 to 9999 in UTC",
 	)
 	ErrHostinfoTooLarge = errors.New("hostinfo too large")
@@ -790,7 +794,11 @@ func ValidateHostinfo(hi *tailcfg.Hostinfo) error {
 	}
 
 	if len(hi.Hostname) > MaxHostnameLength {
-		return fmt.Errorf("%w: hostname exceeds %d bytes", ErrHostinfoTooLarge, MaxHostnameLength)
+		return fmt.Errorf(
+			"%w: hostname exceeds %d bytes",
+			ErrHostinfoTooLarge,
+			MaxHostnameLength,
+		)
 	}
 
 	if len(hi.RoutableIPs) > MaxRoutableIPs {
@@ -798,7 +806,11 @@ func ValidateHostinfo(hi *tailcfg.Hostinfo) error {
 	}
 
 	if len(hi.RequestTags) > MaxRequestTags {
-		return fmt.Errorf("%w: more than %d requested tags", ErrHostinfoTooLarge, MaxRequestTags)
+		return fmt.Errorf(
+			"%w: more than %d requested tags",
+			ErrHostinfoTooLarge,
+			MaxRequestTags,
+		)
 	}
 
 	// Encoding also counts fields added upstream without a local field list.
@@ -813,7 +825,12 @@ func ValidateHostinfo(hi *tailcfg.Hostinfo) error {
 		}
 
 		if len(encoded) > MaxHostinfoSize {
-			return fmt.Errorf("%w: %d bytes, limit %d", ErrHostinfoTooLarge, len(encoded), MaxHostinfoSize)
+			return fmt.Errorf(
+				"%w: %d bytes, limit %d",
+				ErrHostinfoTooLarge,
+				len(encoded),
+				MaxHostinfoSize,
+			)
 		}
 	}
 
@@ -939,10 +956,22 @@ func (node *Node) DebugString() string {
 		fmt.Fprintf(&sb, "\tTagged: %v\n", node.Tags)
 
 		if node.User != nil {
-			fmt.Fprintf(&sb, "\tCreated by: %s (%d, %q)\n", node.User.Display(), node.User.ID, node.User.Username())
+			fmt.Fprintf(
+				&sb,
+				"\tCreated by: %s (%d, %q)\n",
+				node.User.Display(),
+				node.User.ID,
+				node.User.Username(),
+			)
 		}
 	} else if node.User != nil {
-		fmt.Fprintf(&sb, "\tUser-owned: %s (%d, %q)\n", node.User.Display(), node.User.ID, node.User.Username())
+		fmt.Fprintf(
+			&sb,
+			"\tUser-owned: %s (%d, %q)\n",
+			node.User.Display(),
+			node.User.ID,
+			node.User.Username(),
+		)
 	} else {
 		fmt.Fprintf(&sb, "\tOrphaned: no user or tags\n")
 	}
@@ -1186,7 +1215,8 @@ func (nv NodeView) ClaimableBy(userID UserID) bool {
 	// A key that tags owned from the start, as /api/headscale/v0 makes it,
 	// records its maker apart. A user's key whose owner was deleted has no
 	// tags, and nobody claims its node.
-	return k.Tags().Len() > 0 && k.CreatedByUserID().Valid() && UserID(k.CreatedByUserID().Get()) == userID
+	return k.Tags().Len() > 0 && k.CreatedByUserID().Valid() &&
+		UserID(k.CreatedByUserID().Get()) == userID
 }
 
 // IsExpired returns whether the node registration has expired.
@@ -1258,7 +1288,14 @@ func (nv NodeView) Revision() string {
 	// restart, and the revision with it.
 	if exp, ok := nv.KeyExpiry(); ok {
 		exp = exp.Truncate(time.Microsecond)
-		field(strconv.FormatInt(exp.Unix(), util.Base10) + "." + strconv.Itoa(exp.Nanosecond()))
+		field(
+			strconv.FormatInt(
+				exp.Unix(),
+				util.Base10,
+			) + "." + strconv.Itoa(
+				exp.Nanosecond(),
+			),
+		)
 	} else {
 		field("")
 	}
@@ -1538,7 +1575,10 @@ func (nv NodeView) TailNode(
 
 	// Own addresses lead, as on SaaS: `tailscale whois` prints AllowedIPs[2:]
 	// as the peer's routes.
-	allowedIPs := slices.Concat(addresses, slices.SortedFunc(slices.Values(allRoutes), netip.Prefix.Compare))
+	allowedIPs := slices.Concat(
+		addresses,
+		slices.SortedFunc(slices.Values(allRoutes), netip.Prefix.Compare),
+	)
 
 	// PrimaryRoutes only includes non-exit subnet routes for HA tracking.
 	var primaryRoutes []netip.Prefix

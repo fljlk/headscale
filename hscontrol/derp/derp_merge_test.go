@@ -41,7 +41,9 @@ func TestMergeDERPMapsNullRemovesRegion(t *testing.T) {
 			2: {RegionID: 2, RegionCode: "sfo"},
 		},
 	}
-	drop := &tailcfg.DERPMap{Regions: map[tailcfg.DERPRegionID]*tailcfg.DERPRegion{1: nil}}
+	drop := &tailcfg.DERPMap{
+		Regions: map[tailcfg.DERPRegionID]*tailcfg.DERPRegion{1: nil},
+	}
 
 	merged := mergeDERPMaps([]*tailcfg.DERPMap{base, drop})
 
@@ -72,7 +74,11 @@ func TestGetDERPMapCarriesHomeParams(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got.HomeParams)
 
-	got, err = GetDERPMap(t.Context(), types.DERPConfig{DERPMap: base, Paths: []string{path}}, "")
+	got, err = GetDERPMap(
+		t.Context(),
+		types.DERPConfig{DERPMap: base, Paths: []string{path}},
+		"",
+	)
 	require.NoError(t, err)
 	require.NotNil(t, got.HomeParams)
 	assert.Equal(t,

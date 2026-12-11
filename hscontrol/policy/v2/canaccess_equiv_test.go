@@ -200,7 +200,10 @@ func peerMapPrefixReference(
 
 			if pm.needsPerNodeFilter {
 				linkedByEitherPolicy = linkedByEitherPolicy ||
-					isViaSourcePrefixReference(viaSources(pm.compiledGrants, a.View()), b) ||
+					isViaSourcePrefixReference(
+						viaSources(pm.compiledGrants, a.View()),
+						b,
+					) ||
 					isViaSourcePrefixReference(viaSources(pm.compiledGrants, b.View()), a)
 			}
 
@@ -226,7 +229,8 @@ func peerMapPrefixReference(
 
 func isViaSourcePrefixReference(srcs []matcher.Match, n *types.Node) bool {
 	return slices.ContainsFunc(srcs, func(m matcher.Match) bool {
-		return m.SrcsContainsIPs(n.IPs()...) || m.SrcsOverlapsPrefixes(n.SubnetRoutes()...)
+		return m.SrcsContainsIPs(n.IPs()...) ||
+			m.SrcsOverlapsPrefixes(n.SubnetRoutes()...)
 	})
 }
 

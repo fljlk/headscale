@@ -40,8 +40,15 @@ func AssertSymmetricVisibility(tb testing.TB, clients []*TestClient) {
 
 			_, bSeesA := b.PeerByName(a.Name)
 			if aSeesB != bSeesA {
-				tb.Errorf("AssertSymmetricVisibility: %s sees %s = %v, but %s sees %s = %v",
-					a.Name, b.Name, aSeesB, b.Name, a.Name, bSeesA)
+				tb.Errorf(
+					"AssertSymmetricVisibility: %s sees %s = %v, but %s sees %s = %v",
+					a.Name,
+					b.Name,
+					aSeesB,
+					b.Name,
+					a.Name,
+					bSeesA,
+				)
 			}
 		}
 	}

@@ -69,6 +69,8 @@ func TestWaitUntilPathExistsReturnsOnClose(t *testing.T) {
 	case err := <-done:
 		require.Error(t, err)
 	case <-time.After(2 * time.Second):
-		t.Fatal("waitUntilPathExists did not return after Close while the extra-records file was missing")
+		t.Fatal(
+			"waitUntilPathExists did not return after Close while the extra-records file was missing",
+		)
 	}
 }

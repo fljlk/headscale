@@ -52,7 +52,12 @@ func TestIPAllocatorPrefixOverlappingTheViaRange(t *testing.T) {
 			require.NoError(t, err)
 
 			_, _, err = alloc.Next()
-			require.ErrorIs(t, err, ErrCouldNotAllocateIP, "a prefix that is the via range holds no node address")
+			require.ErrorIs(
+				t,
+				err,
+				ErrCouldNotAllocateIP,
+				"a prefix that is the via range holds no node address",
+			)
 
 			alloc, err = NewIPAllocator(nil, nil, &overlapping, strategy)
 			require.NoError(t, err)
@@ -60,10 +65,19 @@ func TestIPAllocatorPrefixOverlappingTheViaRange(t *testing.T) {
 			for i := range 8 {
 				_, got, err := alloc.Next()
 				require.NoError(t, err)
-				require.False(t, via.Contains(*got), "an address in the via range is a route, never a node's")
+				require.False(
+					t,
+					via.Contains(*got),
+					"an address in the via range is a route, never a node's",
+				)
 
 				if strategy == types.IPAllocationStrategySequential && i == 0 {
-					require.Equal(t, firstPast, *got, "the walk starts past the range, not inside it")
+					require.Equal(
+						t,
+						firstPast,
+						*got,
+						"the walk starts past the range, not inside it",
+					)
 				}
 			}
 		})
@@ -73,7 +87,12 @@ func TestIPAllocatorPrefixOverlappingTheViaRange(t *testing.T) {
 	// prefix and lands on its first address, in the via range. The used
 	// pool holds it — the endpoints NewIPAllocator seeds — and the walk
 	// goes on past the range.
-	alloc, err := NewIPAllocator(nil, nil, &overlapping, types.IPAllocationStrategySequential)
+	alloc, err := NewIPAllocator(
+		nil,
+		nil,
+		&overlapping,
+		types.IPAllocationStrategySequential,
+	)
 	require.NoError(t, err)
 
 	_, top := util.GetIPPrefixEndpoints(overlapping)
@@ -83,7 +102,12 @@ func TestIPAllocatorPrefixOverlappingTheViaRange(t *testing.T) {
 
 	got, err := alloc.next(top.Prev().Prev().Prev(), &overlapping)
 	require.NoError(t, err)
-	require.Equal(t, firstPast, *got, "a wrapped walk hands out the address past the range, not the range's first")
+	require.Equal(
+		t,
+		firstPast,
+		*got,
+		"a wrapped walk hands out the address past the range, not the range's first",
+	)
 }
 
 func TestIPAllocatorSequentialReusesFreedIPs(t *testing.T) {
@@ -364,7 +388,12 @@ func TestIPAllocatorRandom(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			db := tt.dbFunc()
 
-			alloc, _ := NewIPAllocator(db, tt.prefix4, tt.prefix6, types.IPAllocationStrategyRandom)
+			alloc, _ := NewIPAllocator(
+				db,
+				tt.prefix4,
+				tt.prefix6,
+				types.IPAllocationStrategyRandom,
+			)
 
 			for range tt.getCount {
 				got4, got6, err := alloc.Next()
@@ -610,7 +639,10 @@ func TestIPAllocatorNextNoReservedIPs(t *testing.T) {
 	assert.Equal(t, na("100.100.100.101"), *nextQuad100)
 
 	// Validate that we do not give out fd7a:115c:a1e0::53
-	nextQuad100v6, err := alloc.next(na("fd7a:115c:a1e0::52"), new(tsaddr.TailscaleULARange()))
+	nextQuad100v6, err := alloc.next(
+		na("fd7a:115c:a1e0::52"),
+		new(tsaddr.TailscaleULARange()),
+	)
 	require.NoError(t, err)
 	assert.Equal(t, na("fd7a:115c:a1e0::54"), *nextQuad100v6)
 
@@ -633,7 +665,12 @@ func TestIPAllocatorNextNoReservedIPs(t *testing.T) {
 // TestIPAllocatorNextIPv6OnlyExhausted pins that an IPv6 failure with no IPv4
 // prefix has no IPv4 address to release.
 func TestIPAllocatorNextIPv6OnlyExhausted(t *testing.T) {
-	alloc, err := NewIPAllocator(nil, nil, mpp("fd7a:115c:a1e0::/127"), types.IPAllocationStrategySequential)
+	alloc, err := NewIPAllocator(
+		nil,
+		nil,
+		mpp("fd7a:115c:a1e0::/127"),
+		types.IPAllocationStrategySequential,
+	)
 	require.NoError(t, err)
 
 	_, _, err = alloc.Next()

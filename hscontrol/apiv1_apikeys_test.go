@@ -46,7 +46,12 @@ func TestAPIV1ApiKeyCreate(t *testing.T) {
 		// success and that a secret is returned.
 		humaApp := createTestApp(t)
 
-		hum := callHandler(newHumaTestHandler(humaApp), http.MethodPost, "/api/v1/apikey", []byte(`{}`))
+		hum := callHandler(
+			newHumaTestHandler(humaApp),
+			http.MethodPost,
+			"/api/v1/apikey",
+			[]byte(`{}`),
+		)
 
 		assert.Equal(t, http.StatusOK, hum.status)
 
@@ -193,7 +198,12 @@ func TestAPIV1ApiKeyExpire(t *testing.T) {
 
 	t.Run("not found by id parity", func(t *testing.T) {
 		h := newAPIV1Harness(t)
-		res := h.assertParity(t, http.MethodPost, "/api/v1/apikey/expire", []byte(`{"id":"999"}`))
+		res := h.assertParity(
+			t,
+			http.MethodPost,
+			"/api/v1/apikey/expire",
+			[]byte(`{"id":"999"}`),
+		)
 		assertStatus(t, res, http.StatusNotFound)
 	})
 
@@ -254,7 +264,12 @@ func TestAPIV1ApiKeyDelete(t *testing.T) {
 
 	t.Run("invalid id parity", func(t *testing.T) {
 		h := newAPIV1Harness(t)
-		res := h.assertParity(t, http.MethodDelete, "/api/v1/apikey/abc?id=notanumber", nil)
+		res := h.assertParity(
+			t,
+			http.MethodDelete,
+			"/api/v1/apikey/abc?id=notanumber",
+			nil,
+		)
 		assertStatus(t, res, http.StatusBadRequest)
 	})
 }

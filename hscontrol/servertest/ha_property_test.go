@@ -217,7 +217,10 @@ func checkHAInvariants(
 		// recently-disconnected node with IsOnline=true; the structural
 		// rule still requires the bit before the snapshot may keep it as
 		// primary over a healthy candidate.
-		healthyCandidate := slices.ContainsFunc(advertisersByPrefix[prefix], st.IsNodeHealthy)
+		healthyCandidate := slices.ContainsFunc(
+			advertisersByPrefix[prefix],
+			st.IsNodeHealthy,
+		)
 
 		online, known := nv.IsOnline().GetOk()
 		if (!known || !online) && healthyCandidate {

@@ -90,7 +90,10 @@ func nodeStoreWriters() map[string]bool {
 	ids := map[string]bool{}
 
 	for g := range strings.SplitSeq(buf.String(), "\n\n") {
-		if strings.Contains(g, "\ncreated by github.com/juanfont/headscale/hscontrol/state.(*NodeStore).Start in ") {
+		if strings.Contains(
+			g,
+			"\ncreated by github.com/juanfont/headscale/hscontrol/state.(*NodeStore).Start in ",
+		) {
 			id, _, _ := strings.Cut(strings.TrimPrefix(g, "goroutine "), " ")
 			ids[id] = true
 		}
@@ -147,7 +150,11 @@ func (h *apiV1Harness) callHuma(method, path string, body []byte) httpResult {
 // assertParity asserts the Huma response matches the golden: equal status, and
 // for success an equal JSON body (timestamps neutralised). Error bodies are not
 // compared; TestAPIV1ErrorBody pins their shape.
-func (h *apiV1Harness) assertParity(t *testing.T, method, path string, body []byte) httpResult {
+func (h *apiV1Harness) assertParity(
+	t *testing.T,
+	method, path string,
+	body []byte,
+) httpResult {
 	t.Helper()
 
 	hum := h.callHuma(method, path, body)

@@ -74,27 +74,41 @@ func TestIssue3233ViaInternetExitVisibility(t *testing.T) {
 			slices.Contains(peerMap[aliceLaptop.ID], aliceExit.ID),
 			"alice must see her tag:exit1 exit node as a peer")
 
-		require.False(t,
+		require.False(
+			t,
 			slices.Contains(peerMap[aliceLaptop.ID], bobExit.ID),
-			"alice must not see bob's tag:exit2 exit node — via grant scopes to tag:exit1")
+			"alice must not see bob's tag:exit2 exit node — via grant scopes to tag:exit1",
+		)
 	})
 
 	t.Run("ViaRoutesForPeer_includes_exit_for_matching_tag", func(t *testing.T) {
 		t.Parallel()
 
 		result := pm.ViaRoutesForPeer(aliceLaptop.View(), aliceExit.View())
-		require.Contains(t, result.Include, tsaddr.AllIPv4(),
-			"alice viewing tag:exit1 exit must Include 0.0.0.0/0 — drives AllowedIPs in state.RoutesForPeer")
-		require.Contains(t, result.Include, tsaddr.AllIPv6(),
-			"alice viewing tag:exit1 exit must Include ::/0 — drives AllowedIPs in state.RoutesForPeer")
+		require.Contains(
+			t,
+			result.Include,
+			tsaddr.AllIPv4(),
+			"alice viewing tag:exit1 exit must Include 0.0.0.0/0 — drives AllowedIPs in state.RoutesForPeer",
+		)
+		require.Contains(
+			t,
+			result.Include,
+			tsaddr.AllIPv6(),
+			"alice viewing tag:exit1 exit must Include ::/0 — drives AllowedIPs in state.RoutesForPeer",
+		)
 	})
 
 	t.Run("ViaRoutesForPeer_excludes_exit_for_other_tag", func(t *testing.T) {
 		t.Parallel()
 
 		result := pm.ViaRoutesForPeer(aliceLaptop.View(), bobExit.View())
-		require.Contains(t, result.Exclude, tsaddr.AllIPv4(),
-			"alice viewing tag:exit2 exit must Exclude 0.0.0.0/0 — strips it from AllowedIPs")
+		require.Contains(
+			t,
+			result.Exclude,
+			tsaddr.AllIPv4(),
+			"alice viewing tag:exit2 exit must Exclude 0.0.0.0/0 — strips it from AllowedIPs",
+		)
 		require.Contains(t, result.Exclude, tsaddr.AllIPv6(),
 			"alice viewing tag:exit2 exit must Exclude ::/0 — strips it from AllowedIPs")
 	})

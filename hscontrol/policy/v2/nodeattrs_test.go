@@ -293,11 +293,31 @@ func TestNodeAttrsIPPoolValidator(t *testing.T) {
 		wantErr error
 	}{
 		{name: "in cgnat", prefix: "100.81.0.0/16"},
-		{name: "outside cgnat", prefix: "10.0.0.0/8", wantErr: ErrNodeAttrsIPPoolOutOfRange},
-		{name: "less specific than cgnat", prefix: "100.0.0.0/8", wantErr: ErrNodeAttrsIPPoolOutOfRange},
-		{name: "whole cgnat overlaps reserved", prefix: "100.64.0.0/10", wantErr: ErrNodeAttrsIPPoolReserved},
-		{name: "overlaps quad100", prefix: "100.100.100.0/24", wantErr: ErrNodeAttrsIPPoolReserved},
-		{name: "overlaps ipn", prefix: "100.115.92.0/24", wantErr: ErrNodeAttrsIPPoolReserved},
+		{
+			name:    "outside cgnat",
+			prefix:  "10.0.0.0/8",
+			wantErr: ErrNodeAttrsIPPoolOutOfRange,
+		},
+		{
+			name:    "less specific than cgnat",
+			prefix:  "100.0.0.0/8",
+			wantErr: ErrNodeAttrsIPPoolOutOfRange,
+		},
+		{
+			name:    "whole cgnat overlaps reserved",
+			prefix:  "100.64.0.0/10",
+			wantErr: ErrNodeAttrsIPPoolReserved,
+		},
+		{
+			name:    "overlaps quad100",
+			prefix:  "100.100.100.0/24",
+			wantErr: ErrNodeAttrsIPPoolReserved,
+		},
+		{
+			name:    "overlaps ipn",
+			prefix:  "100.115.92.0/24",
+			wantErr: ErrNodeAttrsIPPoolReserved,
+		},
 	}
 
 	for _, tt := range tests {
@@ -354,8 +374,12 @@ func TestNodesWithChangedCapMap(t *testing.T) {
 
 	delta := pm.NodesWithChangedCapMap()
 	slices.Sort(delta)
-	assert.Equal(t, []types.NodeID{3, 4, 5}, delta,
-		"server lost the cap, client and prod gained it -- diff is the symmetric difference")
+	assert.Equal(
+		t,
+		[]types.NodeID{3, 4, 5},
+		delta,
+		"server lost the cap, client and prod gained it -- diff is the symmetric difference",
+	)
 
 	assert.Empty(t, pm.NodesWithChangedCapMap(),
 		"NodesWithChangedCapMap drains its buffer on read")

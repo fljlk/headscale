@@ -121,7 +121,10 @@ func (r SSHPolicyTestResults) failures() []TestFailure {
 	for _, res := range r.Results {
 		if !res.Passed {
 			one := SSHPolicyTestResults{Results: []SSHPolicyTestResult{res}}
-			out = append(out, TestFailure{Src: res.Src, Errors: strings.Split(one.Errors(), "\n")})
+			out = append(
+				out,
+				TestFailure{Src: res.Src, Errors: strings.Split(one.Errors(), "\n")},
+			)
 		}
 	}
 
@@ -142,13 +145,27 @@ func (r SSHPolicyTestResults) data() ([]FailedTest, []testError) {
 				e = sourceSentence(res.Src, res.sourceErr)
 			}
 
-			unevaluated = append(unevaluated, testError{block: "sshTests", index: i, message: e})
+			unevaluated = append(
+				unevaluated,
+				testError{block: "sshTests", index: i, message: e},
+			)
 		}
 
 		add := func(m map[string][]string, want string, got func(user, dst string) string) {
 			for _, user := range sortedUsers(m) {
 				for _, dst := range m[user] {
-					failed = append(failed, FailedTest{Kind: "ssh", Index: i, Src: res.Src, Dst: dst, User: user, Want: want, Got: got(user, dst)})
+					failed = append(
+						failed,
+						FailedTest{
+							Kind:  "ssh",
+							Index: i,
+							Src:   res.Src,
+							Dst:   dst,
+							User:  user,
+							Want:  want,
+							Got:   got(user, dst),
+						},
+					)
 				}
 			}
 		}

@@ -66,7 +66,11 @@ func TestRapidGrantsInvariants(t *testing.T) {
 		after := Grants(append(slices.Clone(granted), extra), want)
 
 		if before && !after {
-			rt.Fatalf("monotonicity broken: adding %q withdrew the grant of %q", extra, want)
+			rt.Fatalf(
+				"monotonicity broken: adding %q withdrew the grant of %q",
+				extra,
+				want,
+			)
 		}
 	})
 }

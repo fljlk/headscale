@@ -96,7 +96,8 @@ func TestRewriteActions(t *testing.T) {
 		t.Errorf("rewrite =\n%s\nwant\n%s", got, want)
 	}
 
-	if len(moved) != 1 || moved["actions/checkout"] != "actions/checkout v7.0.1 -> v7.1.0" {
+	if len(moved) != 1 ||
+		moved["actions/checkout"] != "actions/checkout v7.0.1 -> v7.1.0" {
 		t.Errorf("moved = %v", moved)
 	}
 }

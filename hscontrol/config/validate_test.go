@@ -124,7 +124,9 @@ func TestSafeServerURLWithPort(t *testing.T) {
 func TestNameserverWarningsHideCredentials(t *testing.T) {
 	cfg := &types.Config{DNSConfig: types.DNSConfig{Nameservers: types.Nameservers{
 		Global: []string{"https://alice:marker-pass@dns.example.com:port"},
-		Split:  map[string][]string{"corp.example.com": {"https://marker-user@dns.example.com/%zz"}},
+		Split: map[string][]string{
+			"corp.example.com": {"https://marker-user@dns.example.com/%zz"},
+		},
 	}}}
 
 	warnings := Warnings(cfg)
@@ -150,7 +152,14 @@ func TestListenersOverlap(t *testing.T) {
 		{"wildcard-vs-loopback-same-port", "0.0.0.0", 80, "127.0.0.1", 80, true},
 		{"loopback-vs-wildcard-same-port", "127.0.0.1", 80, "0.0.0.0", 80, true},
 		{"ipv6-wildcard-vs-numeric", "[::]", 80, "0.0.0.0", 80, true},
-		{"different-specific-hosts-same-port", "192.168.1.1", 80, "192.168.1.2", 80, false},
+		{
+			"different-specific-hosts-same-port",
+			"192.168.1.1",
+			80,
+			"192.168.1.2",
+			80,
+			false,
+		},
 		{"same-specific-host-same-port", "127.0.0.1", 80, "127.0.0.1", 80, true},
 		{"same-specific-host-different-port", "127.0.0.1", 80, "127.0.0.1", 81, false},
 	}
@@ -191,7 +200,8 @@ func TestValidateListenerCollisions_BlamesParseFailure(t *testing.T) {
 			var blamed []*types.ConfigError
 
 			for _, e := range types.ConfigErrors(Validate(cfg)) {
-				if len(e.Current) > 0 && (e.Current[0].Key == tt.bad || e.Current[0].Key == tt.good) {
+				if len(e.Current) > 0 &&
+					(e.Current[0].Key == tt.bad || e.Current[0].Key == tt.good) {
 					blamed = append(blamed, e)
 				}
 			}
@@ -383,7 +393,11 @@ func TestValidateCORS(t *testing.T) {
 			if tt.ok {
 				require.NoError(t, v.Err())
 			} else {
-				require.ErrorContains(t, v.Err(), "api.cors.allowed_origins[0] is not an origin")
+				require.ErrorContains(
+					t,
+					v.Err(),
+					"api.cors.allowed_origins[0] is not an origin",
+				)
 				require.NotContains(t, v.Err().Error(), "secret")
 			}
 		})
@@ -426,7 +440,10 @@ cli:
 	require.NoError(t, err)
 	require.NotContains(t, fmt.Sprint(Validate(l.Config)), redactedValue, "the original")
 
-	out, err := GenerateExample(l.Config, ExampleOptions{Redact: true, OmitClientOnly: true})
+	out, err := GenerateExample(
+		l.Config,
+		ExampleOptions{Redact: true, OmitClientOnly: true},
+	)
 	require.NoError(t, err)
 	require.NotContains(t, string(out), "marker")
 	require.NoError(t, os.WriteFile(path, out, 0o600))
@@ -441,7 +458,11 @@ cli:
 		"oidc.client_secret", "database.postgres.pass",
 		"dns.challenge.provider.key", "dns.challenge.provider.key_alg", "dns.challenge.provider.key_name", "dns.challenge.provider.server",
 	} {
-		require.ErrorContains(t, err, key+" is <redacted>: this is a redacted copy of a configuration\n  hint: set "+key+" to its real value, or to file:<path>")
+		require.ErrorContains(
+			t,
+			err,
+			key+" is <redacted>: this is a redacted copy of a configuration\n  hint: set "+key+" to its real value, or to file:<path>",
+		)
 	}
 
 	require.NotContains(t, err.Error(), "dns.challenge.provider.name")

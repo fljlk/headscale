@@ -156,24 +156,33 @@ FROM pre_auth_keys`, types.CredentialPreAuthKey).Error
 		return err
 	}
 
-	err = tx.Exec(`INSERT INTO credentials (kind, identifier, hash, user_id, last_seen, expiration, revoked, created_at)
+	err = tx.Exec(
+		`INSERT INTO credentials (kind, identifier, hash, user_id, last_seen, expiration, revoked, created_at)
 SELECT ?, prefix, hash, `+ownerOrNull+`, last_seen, expiration, `+revokedIfNoHash+`, created_at
-FROM api_keys ORDER BY id`, types.CredentialAPIKey).Error
+FROM api_keys ORDER BY id`,
+		types.CredentialAPIKey,
+	).Error
 	if err != nil {
 		return fmt.Errorf("backfilling api keys: %w", err)
 	}
 
-	err = tx.Exec(`INSERT INTO credentials (kind, identifier, hash, scopes, tags, description, user_id, revoked, created_at)
+	err = tx.Exec(
+		`INSERT INTO credentials (kind, identifier, hash, scopes, tags, description, user_id, revoked, created_at)
 SELECT ?, client_id, secret_hash, scopes, tags, description, `+ownerOrNull+`,
   CASE WHEN secret_hash IS NULL THEN COALESCE(revoked, CURRENT_TIMESTAMP) ELSE revoked END, created_at
-FROM oauth_clients ORDER BY id`, types.CredentialOAuthClient).Error
+FROM oauth_clients ORDER BY id`,
+		types.CredentialOAuthClient,
+	).Error
 	if err != nil {
 		return fmt.Errorf("backfilling oauth clients: %w", err)
 	}
 
-	err = tx.Exec(`INSERT INTO credentials (kind, identifier, hash, client_id, scopes, tags, expiration, revoked, created_at)
+	err = tx.Exec(
+		`INSERT INTO credentials (kind, identifier, hash, client_id, scopes, tags, expiration, revoked, created_at)
 SELECT ?, prefix, hash, client_id, scopes, tags, expiration, `+revokedIfNoHash+`, created_at
-FROM oauth_access_tokens ORDER BY id`, types.CredentialOAuthToken).Error
+FROM oauth_access_tokens ORDER BY id`,
+		types.CredentialOAuthToken,
+	).Error
 	if err != nil {
 		return fmt.Errorf("backfilling oauth access tokens: %w", err)
 	}
@@ -241,7 +250,9 @@ WHERE id = ?`, legacyAuthKeyIdentifier(k.Key), hashSecret(k.Key), k.ID, k.ID).Er
 // TODO(kradalby): remove in 0.31 with the credentials migration.
 func retargetNodesAuthKeyFK(tx *gorm.DB) error {
 	if tx.Name() != "sqlite" {
-		err := tx.Exec(`ALTER TABLE nodes DROP CONSTRAINT IF EXISTS fk_nodes_auth_key`).Error
+		err := tx.Exec(
+			`ALTER TABLE nodes DROP CONSTRAINT IF EXISTS fk_nodes_auth_key`,
+		).Error
 		if err != nil {
 			return fmt.Errorf("dropping nodes auth_key constraint: %w", err)
 		}
@@ -348,7 +359,8 @@ func sqliteSequence(tx *gorm.DB, table string) (int64, error) {
 	var seq int64
 
 	err := tx.Raw(`SELECT COALESCE(MAX(seq), 0) FROM sqlite_sequence WHERE name = ?`, table).
-		Scan(&seq).Error
+		Scan(&seq).
+		Error
 	if err != nil {
 		return 0, fmt.Errorf("reading %s sequence: %w", table, err)
 	}
@@ -360,7 +372,11 @@ func sqliteSequence(tx *gorm.DB, table string) (int64, error) {
 //
 // TODO(kradalby): remove in 0.31 with the credentials migration.
 func raiseSQLiteSequence(tx *gorm.DB, table string, seq int64) error {
-	res := tx.Exec(`UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?`, seq, table)
+	res := tx.Exec(
+		`UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?`,
+		seq,
+		table,
+	)
 	if res.Error == nil && res.RowsAffected == 0 && seq > 0 {
 		// No row yet: nothing has been inserted into table.
 		res = tx.Exec(`INSERT INTO sqlite_sequence(name, seq) VALUES(?, ?)`, table, seq)

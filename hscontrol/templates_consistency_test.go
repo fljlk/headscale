@@ -256,8 +256,14 @@ func TestTemplateExternalLinkSecurity(t *testing.T) {
 
 				linkTag := tc.html[idx : idx+endIdx]
 
-				assert.Contains(t, linkTag, `rel="noreferrer noopener"`,
-					"%s external link %s should have rel=\"noreferrer noopener\"", tc.name, url)
+				assert.Contains(
+					t,
+					linkTag,
+					`rel="noreferrer noopener"`,
+					"%s external link %s should have rel=\"noreferrer noopener\"",
+					tc.name,
+					url,
+				)
 				assert.Contains(t, linkTag, `target="_blank"`,
 					"%s external link %s should have target=\"_blank\"", tc.name, url)
 			}

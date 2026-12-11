@@ -46,7 +46,11 @@ func TestNodeNameCannotShadowExtraRecord(t *testing.T) {
 	cfg.SetExtraRecords([]tailcfg.DNSRecord{
 		{Name: "SVC." + cfg.DNSConfig.BaseDomain + ".", Type: "A", Value: "100.64.0.101"},
 		{Name: "existing." + cfg.DNSConfig.BaseDomain, Type: "A", Value: "100.64.0.102"},
-		{Name: "child.parent." + cfg.DNSConfig.BaseDomain, Type: "A", Value: "100.64.0.103"},
+		{
+			Name:  "child.parent." + cfg.DNSConfig.BaseDomain,
+			Type:  "A",
+			Value: "100.64.0.103",
+		},
 	})
 
 	fresh, _ := s.GetNodeByID(existing.ID())
@@ -110,7 +114,11 @@ func TestRenameNodeRejectsNameExceedingFQDNLimit(t *testing.T) {
 
 	// Valid 63-char DNS label, but the resulting FQDN exceeds 255 chars.
 	_, _, err = s.RenameNode(node.ID, strings.Repeat("a", 63))
-	require.Error(t, err, "rename to a name whose FQDN exceeds the limit must be rejected")
+	require.Error(
+		t,
+		err,
+		"rename to a name whose FQDN exceeds the limit must be rejected",
+	)
 
 	// A short, valid name is still accepted.
 	_, _, err = s.RenameNode(node.ID, "short")

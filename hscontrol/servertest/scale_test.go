@@ -231,7 +231,10 @@ func runScale(t *testing.T, nodes int, tc scaleCase) {
 						scalePacketFilterMismatch(tc, nm, selfNodes, i, revoked) == ""
 				},
 			)
-			require.Empty(t, scalePacketFilterMismatch(tc, c.Netmap(), selfNodes, i, revoked))
+			require.Empty(
+				t,
+				scalePacketFilterMismatch(tc, c.Netmap(), selfNodes, i, revoked),
+			)
 
 			if tc.ssh && !revoked {
 				checkScaleSSH(t, c.Netmap().SSHPolicy, selfNodes, i)
@@ -469,16 +472,29 @@ func scalePacketFilterMismatch(
 			checks := []verdict{
 				{"TCP 443", want, packetFilter.CheckTCP(src, dst.Addr(), 443)},
 				{"TCP 80", filter.Drop, packetFilter.CheckTCP(src, dst.Addr(), 80)},
-				{"UDP 443", filter.Drop, packetFilter.Check(src, dst.Addr(), 443, ipproto.UDP)},
+				{
+					"UDP 443",
+					filter.Drop,
+					packetFilter.Check(src, dst.Addr(), 443, ipproto.UDP),
+				},
 			}
 			if tc.ssh {
-				checks = append(checks, verdict{"TCP 22", want, packetFilter.CheckTCP(src, dst.Addr(), 22)})
+				checks = append(
+					checks,
+					verdict{"TCP 22", want, packetFilter.CheckTCP(src, dst.Addr(), 22)},
+				)
 			}
 
 			for _, check := range checks {
 				if check.got != check.want {
-					return fmt.Sprintf("%d -> %d %s: got %v, want %v",
-						selfNodes[source].ID(), selfNodes[viewer].ID(), check.name, check.got, check.want)
+					return fmt.Sprintf(
+						"%d -> %d %s: got %v, want %v",
+						selfNodes[source].ID(),
+						selfNodes[viewer].ID(),
+						check.name,
+						check.got,
+						check.want,
+					)
 				}
 			}
 		}

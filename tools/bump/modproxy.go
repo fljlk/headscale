@@ -135,7 +135,12 @@ func latestVersion(ctx context.Context, path, current string) (string, error) {
 	}
 
 	if !semver.IsValid(info.Version) {
-		return "", fmt.Errorf("%w: proxy returned %q for %s", errStrayTag, info.Version, path)
+		return "", fmt.Errorf(
+			"%w: proxy returned %q for %s",
+			errStrayTag,
+			info.Version,
+			path,
+		)
 	}
 
 	if current != "" && semver.Compare(info.Version, current) <= 0 {
@@ -209,7 +214,10 @@ func requiredVersion(f *modfile.File, dep string) (string, bool) {
 // partnerVersion resolves the version of dep that owner@ownerVersion pins. It
 // is the whole of the lockstep rule: the partner is never guessed, only read
 // off the owner's own go.mod.
-func partnerVersion(ctx context.Context, owner, ownerVersion, dep string) (string, error) {
+func partnerVersion(
+	ctx context.Context,
+	owner, ownerVersion, dep string,
+) (string, error) {
 	f, err := modFileOf(ctx, owner, ownerVersion)
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", errNoLockstepSource, err)
@@ -217,7 +225,13 @@ func partnerVersion(ctx context.Context, owner, ownerVersion, dep string) (strin
 
 	v, ok := requiredVersion(f, dep)
 	if !ok {
-		return "", fmt.Errorf("%w: %s@%s does not require %s", errNoLockstepSource, owner, ownerVersion, dep)
+		return "", fmt.Errorf(
+			"%w: %s@%s does not require %s",
+			errNoLockstepSource,
+			owner,
+			ownerVersion,
+			dep,
+		)
 	}
 
 	return v, nil

@@ -391,7 +391,10 @@ func TestNodeAttrsSuggestExitNodeOnPeerCapMap(t *testing.T) {
 	// Peer-side: the viewer sees the exit node in its Peers list with
 	// the cap on the peer entry. This is the property the new
 	// PeerCapMap rule guards.
-	viewer.WaitForCondition(t, "peer suggest-exit-node on exit's peer entry", 10*time.Second,
+	viewer.WaitForCondition(
+		t,
+		"peer suggest-exit-node on exit's peer entry",
+		10*time.Second,
 		func(nm *netmap.NetworkMap) bool {
 			if nm == nil {
 				return false
@@ -406,12 +409,16 @@ func TestNodeAttrsSuggestExitNodeOnPeerCapMap(t *testing.T) {
 			}
 
 			return false
-		})
+		},
+	)
 
 	// Negative side: the viewer's peer view of itself (i.e. the exit's
 	// peer view of the viewer) must NOT carry suggest-exit-node — only
 	// the actual exit-node peer view does.
-	exit.WaitForCondition(t, "viewer's peer entry does not carry suggest-exit-node", 5*time.Second,
+	exit.WaitForCondition(
+		t,
+		"viewer's peer entry does not carry suggest-exit-node",
+		5*time.Second,
 		func(nm *netmap.NetworkMap) bool {
 			if nm == nil {
 				return false
@@ -426,7 +433,8 @@ func TestNodeAttrsSuggestExitNodeOnPeerCapMap(t *testing.T) {
 			}
 
 			return false
-		})
+		},
+	)
 }
 
 // TestSuggestExitNodeDefaultOnPeerCapMap covers the SaaS default: an
@@ -546,7 +554,8 @@ func TestSuggestExitNodeNotLimitedByNodeAttrs(t *testing.T) {
 		require.NoError(t, c.Direct().SendUpdate(ctx))
 		cancel()
 
-		_, ch, err := srv.State().SetApprovedRoutes(findNodeID(t, srv, c.Name), exitRoutes)
+		_, ch, err := srv.State().
+			SetApprovedRoutes(findNodeID(t, srv, c.Name), exitRoutes)
 		require.NoError(t, err)
 		srv.App.Change(ch)
 	}
@@ -595,13 +604,19 @@ func TestNodeAttrsNextDNS(t *testing.T) {
 	setup := func(t *testing.T) (*servertest.TestServer, *servertest.TestClient) {
 		t.Helper()
 
-		srv := servertest.NewServer(t, servertest.WithDNSResolvers("https://dns.nextdns.io/base"))
+		srv := servertest.NewServer(
+			t,
+			servertest.WithDNSResolvers("https://dns.nextdns.io/base"),
+		)
 		user := srv.CreateUser(t, "nd-user")
 		c := servertest.NewClient(t, srv, "nd-node", servertest.WithUser(user))
 
 		c.WaitForCondition(t, "base resolver", 10*time.Second,
 			func(nm *netmap.NetworkMap) bool {
-				return strings.HasPrefix(firstResolver(nm), "https://dns.nextdns.io/base?")
+				return strings.HasPrefix(
+					firstResolver(nm),
+					"https://dns.nextdns.io/base?",
+				)
 			})
 
 		return srv, c
@@ -640,7 +655,8 @@ func TestNodeAttrsNextDNS(t *testing.T) {
 			"nodeAttrs": [{"target": ["tag:dns"], "attr": ["nextdns:tagprof"]}]
 		}`)
 
-		_, tagChange, err := srv.State().SetNodeTags(findNodeID(t, srv, "nd-node"), []string{"tag:dns"})
+		_, tagChange, err := srv.State().
+			SetNodeTags(findNodeID(t, srv, "nd-node"), []string{"tag:dns"})
 		require.NoError(t, err)
 		srv.App.Change(tagChange)
 

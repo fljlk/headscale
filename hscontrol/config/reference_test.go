@@ -16,7 +16,9 @@ import (
 )
 
 var (
-	refHeading = regexp.MustCompile("(?m)^(#+) `([^`]+)` \\{ #(\\S+) data-toc-label=\"([^\"]+)\" \\}$")
+	refHeading = regexp.MustCompile(
+		"(?m)^(#+) `([^`]+)` \\{ #(\\S+) data-toc-label=\"([^\"]+)\" \\}$",
+	)
 	refAnchor  = regexp.MustCompile(`\{ #([^ }]+)|<span id="([^"]+)"></span>`)
 	refLink    = regexp.MustCompile(`\]\(#([^)]+)\)`)
 	refFence   = regexp.MustCompile("(?ms)^ *```.*?^ *```$")
@@ -60,7 +62,13 @@ func TestReference(t *testing.T) {
 
 		for _, f := range tree {
 			leaf := f.Path[strings.LastIndex(f.Path, ".")+1:]
-			want = append(want, strings.Repeat("#", 2+strings.Count(f.Path, "."))+" "+f.Path+" #"+f.Path+" "+leaf)
+			want = append(
+				want,
+				strings.Repeat(
+					"#",
+					2+strings.Count(f.Path, "."),
+				)+" "+f.Path+" #"+f.Path+" "+leaf,
+			)
 		}
 
 		headings := refHeading.FindAllStringSubmatch(page, -1)
@@ -74,7 +82,11 @@ func TestReference(t *testing.T) {
 			t.Errorf("headings (-want +got):\n%s", diff)
 		}
 
-		require.Contains(t, page, "#### `dns.nameservers.split` { #dns.nameservers.split data-toc-label=\"split\" }\n")
+		require.Contains(
+			t,
+			page,
+			"#### `dns.nameservers.split` { #dns.nameservers.split data-toc-label=\"split\" }\n",
+		)
 	})
 
 	blocks := keyBlocks(page)
@@ -100,7 +112,11 @@ func TestReference(t *testing.T) {
 			require.Contains(t, removed, "| <span id=\""+r.Old+"\"></span>`"+r.Old+"` ")
 		}
 
-		require.Contains(t, removed, "| <span id=\"dns.challenge.provider.setting_path\"></span>`dns.challenge.provider.<setting>_path` ")
+		require.Contains(
+			t,
+			removed,
+			"| <span id=\"dns.challenge.provider.setting_path\"></span>`dns.challenge.provider.<setting>_path` ",
+		)
 		require.Equal(t, len(removedKeys)+1, strings.Count(removed, "<span id="))
 
 		// The last cell is the hint the load error gives, keys linked.
@@ -162,12 +178,32 @@ func TestRelativeTopicLinks(t *testing.T) {
 		name, doc, want string
 	}{
 		{"page", "See https://headscale.net/stable/ref/dns/.", "See dns.md."},
-		{"fragment", "(https://headscale.net/stable/ref/oidc/#enable-pkce-recommended)", "(oidc.md#enable-pkce-recommended)"},
-		{"nested page", "https://headscale.net/stable/ref/integration/reverse-proxy/", "integration/reverse-proxy.md"},
-		{"two links", "https://headscale.net/stable/ref/dns/ and https://headscale.net/stable/ref/api/#remote-control", "dns.md and api.md#remote-control"},
+		{
+			"fragment",
+			"(https://headscale.net/stable/ref/oidc/#enable-pkce-recommended)",
+			"(oidc.md#enable-pkce-recommended)",
+		},
+		{
+			"nested page",
+			"https://headscale.net/stable/ref/integration/reverse-proxy/",
+			"integration/reverse-proxy.md",
+		},
+		{
+			"two links",
+			"https://headscale.net/stable/ref/dns/ and https://headscale.net/stable/ref/api/#remote-control",
+			"dns.md and api.md#remote-control",
+		},
 		{"empty fragment", "https://headscale.net/stable/ref/dns/#", "dns.md#"},
-		{"other host", "https://example.com/stable/ref/dns/", "https://example.com/stable/ref/dns/"},
-		{"prefix only", "https://headscale.net/stable/ref/", "https://headscale.net/stable/ref/"},
+		{
+			"other host",
+			"https://example.com/stable/ref/dns/",
+			"https://example.com/stable/ref/dns/",
+		},
+		{
+			"prefix only",
+			"https://headscale.net/stable/ref/",
+			"https://headscale.net/stable/ref/",
+		},
 		{"no link", "plain text", "plain text"},
 	}
 	for _, tt := range tests {
@@ -185,15 +221,36 @@ func TestReferenceKeys(t *testing.T) {
 		path       string
 		want, hide []string
 	}{
-		{path: "server_url", want: []string{"\n- **Required**\n", "\n    export HEADSCALE_SERVER_URL=https://headscale.example.com\n"}},
+		{
+			path: "server_url",
+			want: []string{
+				"\n- **Required**\n",
+				"\n    export HEADSCALE_SERVER_URL=https://headscale.example.com\n",
+			},
+		},
 		{path: "database.type", want: []string{
 			"- **Type:** [enum](#type-enum): `sqlite`, `sqlite3`, `postgres`\n",
 			"- **Default:** `sqlite`\n",
 			"| `postgres` | PostgreSQL, at [`database.postgres.host`](#database.postgres.host). ",
 		}},
-		{path: "dns.base_domain", want: []string{"- **Default:** `tailnet.internal`\n"}, hide: []string{"required"}},
-		{path: "tuning.batcher_workers", want: []string{"- **Default:** `0` (three quarters of the CPU cores, at least one)\n"}},
-		{path: "unix_socket_permission", want: []string{"- **Type:** [file mode](#type-file-mode)\n", "- **Default:** `\"0770\"`\n"}},
+		{
+			path: "dns.base_domain",
+			want: []string{"- **Default:** `tailnet.internal`\n"},
+			hide: []string{"required"},
+		},
+		{
+			path: "tuning.batcher_workers",
+			want: []string{
+				"- **Default:** `0` (three quarters of the CPU cores, at least one)\n",
+			},
+		},
+		{
+			path: "unix_socket_permission",
+			want: []string{
+				"- **Type:** [file mode](#type-file-mode)\n",
+				"- **Default:** `\"0770\"`\n",
+			},
+		},
 		{path: "dns.nameservers.split", want: []string{
 			"- **Type:** [map of `<domain>` → list of strings](#type-map)\n",
 			"- **Env:** `HEADSCALE_DNS_NAMESERVERS_SPLIT` ([JSON object](#env))\n",
@@ -219,7 +276,14 @@ func TestReferenceKeys(t *testing.T) {
 			"LoadCredential = [ \"dns_challenge_provider_api_key:/run/secrets/gigahost\" ];",
 		}},
 		{path: "cli", want: []string{"`services.headscale.settings`"}},
-		{path: "cli.api_key", want: []string{"=== \"Environment\"", "export HEADSCALE_CLI_API_KEY=file:/run/secrets/"}, hide: []string{"=== \"NixOS\"", "CREDENTIALS_DIRECTORY"}},
+		{
+			path: "cli.api_key",
+			want: []string{
+				"=== \"Environment\"",
+				"export HEADSCALE_CLI_API_KEY=file:/run/secrets/",
+			},
+			hide: []string{"=== \"NixOS\"", "CREDENTIALS_DIRECTORY"},
+		},
 		{path: "dns.extra_records", want: []string{
 			"- **Env:** `HEADSCALE_DNS_EXTRA_RECORDS` ([JSON array](#env))\n",
 			"| Field ",
@@ -232,7 +296,10 @@ func TestReferenceKeys(t *testing.T) {
 		{path: "noise.private_key_path", want: []string{
 			"Replaces `private_key_path` ([removed](#private_key_path)).\nReplaces `noise_private_key_path` ([removed](#noise_private_key_path)).",
 		}},
-		{path: "tls.acme.hostname", want: []string{"    tls:\n      acme:\n        hostname: "}},
+		{
+			path: "tls.acme.hostname",
+			want: []string{"    tls:\n      acme:\n        hostname: "},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
@@ -253,7 +320,11 @@ func TestReferenceKeys(t *testing.T) {
 
 		r := &reference{paths: map[string]bool{"dns.magic_dns": true}}
 		require.NoError(t, r.facts(k))
-		require.Contains(t, r.String(), "- **Default:** `tailnet.internal`; required when [`dns.magic_dns`](#dns.magic_dns) is true\n")
+		require.Contains(
+			t,
+			r.String(),
+			"- **Default:** `tailnet.internal`; required when [`dns.magic_dns`](#dns.magic_dns) is true\n",
+		)
 	})
 }
 
@@ -307,7 +378,13 @@ func TestReferenceEscapes(t *testing.T) {
 		if !strings.HasPrefix(line, "|") {
 			if len(width) > 0 {
 				tables++
-				require.Len(t, slices.Compact(width), 1, "rows of table %d differ in width", tables)
+				require.Len(
+					t,
+					slices.Compact(width),
+					1,
+					"rows of table %d differ in width",
+					tables,
+				)
 			}
 
 			width = nil
@@ -348,7 +425,10 @@ func TestReferenceEnvTabs(t *testing.T) {
 
 	for _, path := range []string{"dns.nameservers.global", "dns.nameservers.split", "database.postgres.pass", "dns.challenge.provider"} {
 		t.Run(path, func(t *testing.T) {
-			_, tab, ok := strings.Cut(blocks[path], "=== \"Environment\"\n\n    ```shell\n    ")
+			_, tab, ok := strings.Cut(
+				blocks[path],
+				"=== \"Environment\"\n\n    ```shell\n    ",
+			)
 			require.True(t, ok)
 
 			line, _, _ := strings.Cut(tab, "\n")

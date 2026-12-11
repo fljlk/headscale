@@ -118,7 +118,10 @@ func TestGrantCapRelay(t *testing.T) {
 			// This generates cap/relay on the relay's filter and cap/relay-target
 			// (companion) on the clients' filters.
 			{
-				Sources:      policyv2.Aliases{tagp("tag:client-a"), tagp("tag:client-b")},
+				Sources: policyv2.Aliases{
+					tagp("tag:client-a"),
+					tagp("tag:client-b"),
+				},
 				Destinations: policyv2.Aliases{tagp("tag:relay")},
 				App: tailcfg.PeerCapMap{
 					peercap.Relay: {tailcfg.RawMessage("{}")},
@@ -238,7 +241,12 @@ func TestGrantCapRelay(t *testing.T) {
 
 	for _, node := range allNodes {
 		err = node.WaitForPeers(len(allNodes)-1, 60*time.Second, 1*time.Second)
-		require.NoErrorf(t, err, "node %s failed to see all peers after restart", node.Hostname())
+		require.NoErrorf(
+			t,
+			err,
+			"node %s failed to see all peers after restart",
+			node.Hostname(),
+		)
 	}
 
 	// Capture keys and IPs for assertions.
@@ -290,16 +298,24 @@ func TestGrantCapRelay(t *testing.T) {
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
 		pf, err := clientA.PacketFilter()
 		assert.NoError(c, err)
-		assert.True(c, hasCapMatchForIP(pf, peercap.RelayTarget, clientAIPv4),
-			"Client A should have cap/relay-target with Dst matching A's IP %s", clientAIPv4)
+		assert.True(
+			c,
+			hasCapMatchForIP(pf, peercap.RelayTarget, clientAIPv4),
+			"Client A should have cap/relay-target with Dst matching A's IP %s",
+			clientAIPv4,
+		)
 	}, assertTimeout, 500*time.Millisecond, "A should have cap/relay-target targeting its own IP")
 
 	// Client B should have cap/relay-target targeting client B's IP.
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
 		pf, err := clientB.PacketFilter()
 		assert.NoError(c, err)
-		assert.True(c, hasCapMatchForIP(pf, peercap.RelayTarget, clientBIPv4),
-			"Client B should have cap/relay-target with Dst matching B's IP %s", clientBIPv4)
+		assert.True(
+			c,
+			hasCapMatchForIP(pf, peercap.RelayTarget, clientBIPv4),
+			"Client B should have cap/relay-target with Dst matching B's IP %s",
+			clientBIPv4,
+		)
 	}, assertTimeout, 500*time.Millisecond, "B should have cap/relay-target targeting its own IP")
 
 	// --- Negative checks: wrong caps must NOT be present ---
@@ -338,7 +354,10 @@ func TestGrantCapRelay(t *testing.T) {
 
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
 		// Fire a ping to trigger relay path discovery (ignore output).
-		clientA.Execute([]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientBIPv4.String()}) //nolint:errcheck
+		//nolint:errcheck
+		clientA.Execute(
+			[]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientBIPv4.String()},
+		)
 
 		status, err := clientA.Status()
 		assert.NoError(c, err)
@@ -374,7 +393,10 @@ func TestGrantCapRelay(t *testing.T) {
 	}, assertTimeout, 2*time.Second, "A should show peer relay to B")
 
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
-		clientB.Execute([]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientAIPv4.String()}) //nolint:errcheck
+		//nolint:errcheck
+		clientB.Execute(
+			[]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientAIPv4.String()},
+		)
 
 		status, err := clientB.Status()
 		assert.NoError(c, err)
@@ -481,7 +503,10 @@ func TestGrantCapRelay(t *testing.T) {
 
 	// Verify peer relay resumes. Ping to trigger relay re-discovery.
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
-		clientA.Execute([]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientBIPv4.String()}) //nolint:errcheck
+		//nolint:errcheck
+		clientA.Execute(
+			[]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientBIPv4.String()},
+		)
 
 		status, err := clientA.Status()
 		assert.NoError(c, err)
@@ -498,7 +523,10 @@ func TestGrantCapRelay(t *testing.T) {
 	}, assertTimeout, 2*time.Second, "A should resume peer relay to B")
 
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
-		clientB.Execute([]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientAIPv4.String()}) //nolint:errcheck
+		//nolint:errcheck
+		clientB.Execute(
+			[]string{"tailscale", "ping", "--c=1", "--timeout=1s", clientAIPv4.String()},
+		)
 
 		status, err := clientB.Status()
 		assert.NoError(c, err)
@@ -753,8 +781,12 @@ func TestGrantCapDrive(t *testing.T) {
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
 		pf, err := rwClient.PacketFilter()
 		assert.NoError(c, err)
-		assert.True(c, hasCapMatchForIP(pf, peercap.TaildriveSharer, rwClientIPv4),
-			"RW client should have cap/drive-sharer with Dst matching rw-client's IP %s", rwClientIPv4)
+		assert.True(
+			c,
+			hasCapMatchForIP(pf, peercap.TaildriveSharer, rwClientIPv4),
+			"RW client should have cap/drive-sharer with Dst matching rw-client's IP %s",
+			rwClientIPv4,
+		)
 	}, assertTimeout, 500*time.Millisecond, "rw-client should have cap/drive-sharer")
 
 	// RO client should have cap/drive-sharer (companion) targeting ro-client's IP.
@@ -763,8 +795,12 @@ func TestGrantCapDrive(t *testing.T) {
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
 		pf, err := roClient.PacketFilter()
 		assert.NoError(c, err)
-		assert.True(c, hasCapMatchForIP(pf, peercap.TaildriveSharer, roClientIPv4),
-			"RO client should have cap/drive-sharer with Dst matching ro-client's IP %s", roClientIPv4)
+		assert.True(
+			c,
+			hasCapMatchForIP(pf, peercap.TaildriveSharer, roClientIPv4),
+			"RO client should have cap/drive-sharer with Dst matching ro-client's IP %s",
+			roClientIPv4,
+		)
 	}, assertTimeout, 500*time.Millisecond, "ro-client should have cap/drive-sharer")
 
 	// --- Negative checks ---

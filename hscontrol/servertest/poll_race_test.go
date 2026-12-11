@@ -94,8 +94,11 @@ func TestPollRace(t *testing.T) {
 		isOnline, known := nv.IsOnline().GetOk()
 		assert.True(t, known,
 			"server should know online status 2s after reconnect")
-		assert.True(t, isOnline,
-			"server should STILL show node as online 2s after reconnect (grace period goroutine should not overwrite)")
+		assert.True(
+			t,
+			isOnline,
+			"server should STILL show node as online 2s after reconnect (grace period goroutine should not overwrite)",
+		)
 	})
 
 	// Wait the full grace period (15s) after reconnect. The old
@@ -133,8 +136,11 @@ func TestPollRace(t *testing.T) {
 		isOnline, known := nv.IsOnline().GetOk()
 		assert.True(t, known,
 			"server should know online status after grace period expires")
-		assert.True(t, isOnline,
-			"server should show node as online after grace period -- the reconnect should have prevented the Disconnect() call")
+		assert.True(
+			t,
+			isOnline,
+			"server should show node as online after grace period -- the reconnect should have prevented the Disconnect() call",
+		)
 	})
 
 	// Peer's view: after rapid reconnect, the peer should see
@@ -281,7 +287,10 @@ func TestPollRace(t *testing.T) {
 					if known && !isOnline {
 						sawOffline = true
 
-						t.Logf("update %d: saw peer offline (should not happen during rapid reconnect)", i)
+						t.Logf(
+							"update %d: saw peer offline (should not happen during rapid reconnect)",
+							i,
+						)
 					}
 				}
 			}

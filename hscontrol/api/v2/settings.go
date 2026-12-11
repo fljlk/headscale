@@ -66,7 +66,11 @@ func registerSettings(api huma.API, b Backend) {
 		Summary:     "Get tailnet settings",
 		Tags:        settingsTags,
 		Security:    security,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Errors: []int{
+			http.StatusUnauthorized,
+			http.StatusForbidden,
+			http.StatusNotFound,
+		},
 	}, scope.FeatureSettingsRead), func(ctx context.Context, in *getSettingsInput) (*settingsOutput, error) {
 		err := requireDefaultTailnet(in.Tailnet)
 		if err != nil {
@@ -85,7 +89,12 @@ func registerSettings(api huma.API, b Backend) {
 		Security:    security,
 		// Only a body that changes nothing is accepted; skip validation.
 		SkipValidateBody: true,
-		Errors:           []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusNotImplemented},
+		Errors: []int{
+			http.StatusUnauthorized,
+			http.StatusForbidden,
+			http.StatusNotFound,
+			http.StatusNotImplemented,
+		},
 	}, scope.FeatureSettings), func(ctx context.Context, in *patchSettingsInput) (*settingsOutput, error) {
 		err := requireDefaultTailnet(in.Tailnet)
 		if err != nil {

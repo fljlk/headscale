@@ -92,7 +92,8 @@ func TestChange_FullUpdateSubsumesAllButPing(t *testing.T) {
 func setNonZero(t *testing.T, v reflect.Value, id types.NodeID) {
 	t.Helper()
 
-	switch v.Kind() { //nolint:exhaustive // only the kinds Change uses; default fails the test
+	//nolint:exhaustive // only the kinds Change uses; default fails the test
+	switch v.Kind() {
 	case reflect.Bool:
 		v.SetBool(true)
 	case reflect.String:
@@ -177,9 +178,11 @@ func TestChange_IsEmpty(t *testing.T) {
 			want:     false,
 		},
 		{
-			name:     "PingRequest not empty",
-			response: Change{PingRequest: &tailcfg.PingRequest{URL: "https://example.com"}},
-			want:     false,
+			name: "PingRequest not empty",
+			response: Change{
+				PingRequest: &tailcfg.PingRequest{URL: "https://example.com"},
+			},
+			want: false,
 		},
 	}
 
@@ -223,24 +226,40 @@ func TestChange_IsSelfOnly(t *testing.T) {
 			want:     false,
 		},
 		{
-			name:     "self only with PeersChanged is not self only",
-			response: Change{TargetNode: 1, IncludeSelf: true, PeersChanged: []types.NodeID{2}},
-			want:     false,
+			name: "self only with PeersChanged is not self only",
+			response: Change{
+				TargetNode:   1,
+				IncludeSelf:  true,
+				PeersChanged: []types.NodeID{2},
+			},
+			want: false,
 		},
 		{
-			name:     "self only with PeersRemoved is not self only",
-			response: Change{TargetNode: 1, IncludeSelf: true, PeersRemoved: []types.NodeID{2}},
-			want:     false,
+			name: "self only with PeersRemoved is not self only",
+			response: Change{
+				TargetNode:   1,
+				IncludeSelf:  true,
+				PeersRemoved: []types.NodeID{2},
+			},
+			want: false,
 		},
 		{
-			name:     "self only with DeletedNodes is not self only",
-			response: Change{TargetNode: 1, IncludeSelf: true, DeletedNodes: []types.NodeID{2}},
-			want:     false,
+			name: "self only with DeletedNodes is not self only",
+			response: Change{
+				TargetNode:   1,
+				IncludeSelf:  true,
+				DeletedNodes: []types.NodeID{2},
+			},
+			want: false,
 		},
 		{
-			name:     "self only with PeerPatches is not self only",
-			response: Change{TargetNode: 1, IncludeSelf: true, PeerPatches: []*tailcfg.PeerChange{{}}},
-			want:     false,
+			name: "self only with PeerPatches is not self only",
+			response: Change{
+				TargetNode:  1,
+				IncludeSelf: true,
+				PeerPatches: []*tailcfg.PeerChange{{}},
+			},
+			want: false,
 		},
 		{
 			name: "self only with other include flags is still self only",
@@ -370,13 +389,19 @@ func TestChange_Merge(t *testing.T) {
 			name: "PingRequest preserved from first",
 			r1:   Change{PingRequest: &tailcfg.PingRequest{URL: "first"}},
 			r2:   Change{IncludeSelf: true},
-			want: Change{PingRequest: &tailcfg.PingRequest{URL: "first"}, IncludeSelf: true},
+			want: Change{
+				PingRequest: &tailcfg.PingRequest{URL: "first"},
+				IncludeSelf: true,
+			},
 		},
 		{
 			name: "PingRequest preserved from second when first is nil",
 			r1:   Change{IncludeSelf: true},
 			r2:   Change{PingRequest: &tailcfg.PingRequest{URL: "second"}},
-			want: Change{PingRequest: &tailcfg.PingRequest{URL: "second"}, IncludeSelf: true},
+			want: Change{
+				PingRequest: &tailcfg.PingRequest{URL: "second"},
+				IncludeSelf: true,
+			},
 		},
 		{
 			name: "PingRequest first wins when both set",
@@ -451,7 +476,13 @@ func TestDedupePolicyChanges(t *testing.T) {
 		{
 			name: "peer patches survive between collapsed policy changes",
 			changes: []Change{
-				NodeOnline(1), PolicyChange(), NodeOnline(2), PolicyChange(), NodeOffline(3, time.Time{}),
+				NodeOnline(
+					1,
+				),
+				PolicyChange(),
+				NodeOnline(2),
+				PolicyChange(),
+				NodeOffline(3, time.Time{}),
 			},
 			want: []Change{
 				NodeOnline(1), PolicyChange(), NodeOnline(2), NodeOffline(3, time.Time{}),
@@ -491,7 +522,11 @@ func TestCoalescePeerDeltas(t *testing.T) {
 	const self types.NodeID = 1
 
 	merged := func(peers []types.NodeID, patches ...*tailcfg.PeerChange) Change {
-		return Change{Reason: "coalesced peer changes", PeersChanged: peers, PeerPatches: patches}
+		return Change{
+			Reason:       "coalesced peer changes",
+			PeersChanged: peers,
+			PeerPatches:  patches,
+		}
 	}
 	patch := func(c Change) *tailcfg.PeerChange { return c.PeerPatches[0] }
 
@@ -513,27 +548,71 @@ func TestCoalescePeerDeltas(t *testing.T) {
 			want:    []Change{merged([]types.NodeID{2, 3})},
 		},
 		{
-			name:    "patches for peers sent whole are dropped, others kept in order",
-			changes: []Change{NodeOnline(4), NodeAdded(2), NodeOffline(4, time.Time{}), NodeOnline(2)},
-			want:    []Change{merged([]types.NodeID{2}, patch(NodeOnline(4)), patch(NodeOffline(4, time.Time{})))},
+			name: "patches for peers sent whole are dropped, others kept in order",
+			changes: []Change{
+				NodeOnline(4),
+				NodeAdded(2),
+				NodeOffline(4, time.Time{}),
+				NodeOnline(2),
+			},
+			want: []Change{
+				merged(
+					[]types.NodeID{2},
+					patch(NodeOnline(4)),
+					patch(NodeOffline(4, time.Time{})),
+				),
+			},
 		},
 		{
 			name: "runs do not cross other changes",
 			changes: []Change{
-				NodeAdded(2), NodeOnline(2), PolicyChange(), NodeAdded(3), PeersRemoved(4), NodeOnline(5), ping, NodeOnline(6),
+				NodeAdded(
+					2,
+				),
+				NodeOnline(2),
+				PolicyChange(),
+				NodeAdded(3),
+				PeersRemoved(4),
+				NodeOnline(5),
+				ping,
+				NodeOnline(6),
 			},
 			want: []Change{
-				merged([]types.NodeID{2}), PolicyChange(), NodeAdded(3), PeersRemoved(4), NodeOnline(5), ping, NodeOnline(6),
+				merged(
+					[]types.NodeID{2},
+				),
+				PolicyChange(),
+				NodeAdded(3),
+				PeersRemoved(4),
+				NodeOnline(5),
+				ping,
+				NodeOnline(6),
 			},
 		},
 		{
 			name: "deletions fold into one removal ahead of the tick",
 			changes: []Change{
-				NodeAdded(2), NodeRemoved(5, self)[1], NodeOnline(3), PolicyChange(), NodeRemoved(4, self)[1], NodeAdded(6),
+				NodeAdded(
+					2,
+				),
+				NodeRemoved(5, self)[1],
+				NodeOnline(3),
+				PolicyChange(),
+				NodeRemoved(4, self)[1],
+				NodeAdded(6),
 			},
 			want: []Change{
-				{Reason: "node removed", PeersRemoved: []types.NodeID{4, 5}, DeletedNodes: []types.NodeID{4, 5}},
-				merged([]types.NodeID{2}, patch(NodeOnline(3))), PolicyChange(), NodeAdded(6),
+				{
+					Reason:       "node removed",
+					PeersRemoved: []types.NodeID{4, 5},
+					DeletedNodes: []types.NodeID{4, 5},
+				},
+				merged(
+					[]types.NodeID{2},
+					patch(NodeOnline(3)),
+				),
+				PolicyChange(),
+				NodeAdded(6),
 			},
 		},
 		{
@@ -685,7 +764,11 @@ func TestSelfUpdate(t *testing.T) {
 	assert.Equal(t, "self update", r.Reason)
 	assert.Equal(t, types.NodeID(42), r.TargetNode)
 	assert.True(t, r.IncludeSelf)
-	assert.True(t, r.IncludeDNS, "DNS config derives from the node's own CapMap and Hostinfo")
+	assert.True(
+		t,
+		r.IncludeDNS,
+		"DNS config derives from the node's own CapMap and Hostinfo",
+	)
 	assert.True(t, r.IsSelfOnly())
 }
 
@@ -809,7 +892,11 @@ func TestChange_Type(t *testing.T) {
 }
 
 func TestPingNode(t *testing.T) {
-	pr := &tailcfg.PingRequest{URL: "https://example.com/ping", URLIsNoise: true, Log: true}
+	pr := &tailcfg.PingRequest{
+		URL:        "https://example.com/ping",
+		URLIsNoise: true,
+		Log:        true,
+	}
 	r := PingNode(42, pr)
 	assert.Equal(t, "ping node", r.Reason)
 	assert.Equal(t, types.NodeID(42), r.TargetNode)
@@ -837,9 +924,14 @@ func TestCollapseToFullKeepsPings(t *testing.T) {
 			want:    []Change{FullUpdate()},
 		},
 		{
-			name:    "state changes are subsumed",
-			changes: []Change{NodeOnline(2), PolicyChange(), SelfUpdate(self), UserRemoved()},
-			want:    []Change{FullUpdate()},
+			name: "state changes are subsumed",
+			changes: []Change{
+				NodeOnline(2),
+				PolicyChange(),
+				SelfUpdate(self),
+				UserRemoved(),
+			},
+			want: []Change{FullUpdate()},
 		},
 		{
 			name:    "pings follow the full in order",
@@ -852,9 +944,11 @@ func TestCollapseToFullKeepsPings(t *testing.T) {
 			want:    []Change{FullUpdate(), PingNode(self, prA)},
 		},
 		{
-			name:    "merged ping is rescued ping-only",
-			changes: []Change{PingNode(self, prA).Merge(NodeOnline(3)).Merge(SelfUpdate(self))},
-			want:    []Change{FullUpdate(), PingNode(self, prA)},
+			name: "merged ping is rescued ping-only",
+			changes: []Change{
+				PingNode(self, prA).Merge(NodeOnline(3)).Merge(SelfUpdate(self)),
+			},
+			want: []Change{FullUpdate(), PingNode(self, prA)},
 		},
 		{
 			name:    "untargeted ping is dropped",
@@ -862,9 +956,14 @@ func TestCollapseToFullKeepsPings(t *testing.T) {
 			want:    []Change{FullUpdate()},
 		},
 		{
-			name:    "fulls never stack",
-			changes: []Change{FullUpdate(), PingNode(self, prA), UserAdded(), FullUpdate()},
-			want:    []Change{FullUpdate(), PingNode(self, prA)},
+			name: "fulls never stack",
+			changes: []Change{
+				FullUpdate(),
+				PingNode(self, prA),
+				UserAdded(),
+				FullUpdate(),
+			},
+			want: []Change{FullUpdate(), PingNode(self, prA)},
 		},
 	}
 
@@ -878,7 +977,12 @@ func TestCollapseToFullKeepsPings(t *testing.T) {
 
 			for _, c := range got[1:] {
 				assert.False(t, c.IsFull(), "only one full per collapse")
-				assert.Equal(t, PingNode(self, c.PingRequest), c, "rescued entries are ping-only")
+				assert.Equal(
+					t,
+					PingNode(self, c.PingRequest),
+					c,
+					"rescued entries are ping-only",
+				)
 			}
 		})
 	}
@@ -949,7 +1053,12 @@ func TestNodeOnlineOfflineForSubnetRouter(t *testing.T) {
 		wantSeen   *time.Time
 	}{
 		{name: "online", got: NodeOnline(view.ID()), wantOnline: true},
-		{name: "offline", got: NodeOffline(view.ID(), seen), wantOnline: false, wantSeen: &seen},
+		{
+			name:       "offline",
+			got:        NodeOffline(view.ID(), seen),
+			wantOnline: false,
+			wantSeen:   &seen,
+		},
 	}
 
 	for _, tt := range tests {
@@ -999,9 +1108,18 @@ func TestNodeKeyRotatedEmitsPatchNotWholeNode(t *testing.T) {
 	assert.Equal(t, view.ID().NodeID(), patch.NodeID)
 	require.NotNil(t, patch.Key, "patch must carry the rotated NodeKey")
 	assert.Equal(t, node.NodeKey, *patch.Key)
-	require.NotNil(t, patch.KeyExpiry, "patch must carry KeyExpiry to (un)expire the peer")
+	require.NotNil(
+		t,
+		patch.KeyExpiry,
+		"patch must carry KeyExpiry to (un)expire the peer",
+	)
 	assert.Equal(t, expiry, *patch.KeyExpiry)
-	assert.Equal(t, []netip.AddrPort(node.Endpoints), patch.Endpoints, "patch must carry endpoints")
+	assert.Equal(
+		t,
+		[]netip.AddrPort(node.Endpoints),
+		patch.Endpoints,
+		"patch must carry endpoints",
+	)
 }
 
 // TestNodeKeyRotatedSendsExpiryInUTC proves the patch carries the expiry in

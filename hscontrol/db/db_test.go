@@ -111,7 +111,12 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 				t.Helper()
 
 				for _, table := range []string{"pre_auth_keys", "api_keys", "oauth_clients", "oauth_access_tokens"} {
-					assert.False(t, hsdb.DB.Migrator().HasTable(table), "%s must be dropped", table)
+					assert.False(
+						t,
+						hsdb.DB.Migrator().HasTable(table),
+						"%s must be dropped",
+						table,
+					)
 				}
 
 				nodes, err := Read(hsdb.DB, func(rx *gorm.DB) (types.Nodes, error) {
@@ -151,7 +156,11 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 				legacy, err := hsdb.GetPreAuthKey(legacyPlaintextKey)
 				require.NoError(t, err)
 				assert.Equal(t, uint64(5), legacy.ID)
-				assert.Equal(t, legacyAuthKeyIdentifier(legacyPlaintextKey), legacy.Prefix)
+				assert.Equal(
+					t,
+					legacyAuthKeyIdentifier(legacyPlaintextKey),
+					legacy.Prefix,
+				)
 				assert.Equal(t, hashSecret(legacyPlaintextKey), legacy.Hash)
 				assert.Nil(t, legacy.Revoked)
 				require.NoError(t, legacy.Validate())
@@ -169,17 +178,29 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 				// The SQLite nodes rebuild keeps the id counter past the
 				// deleted node 6.
 				var seq int64
-				require.NoError(t, hsdb.DB.Raw(`SELECT seq FROM sqlite_sequence WHERE name = 'nodes'`).Scan(&seq).Error)
+				require.NoError(
+					t,
+					hsdb.DB.Raw(`SELECT seq FROM sqlite_sequence WHERE name = 'nodes'`).
+						Scan(&seq).
+						Error,
+				)
 				assert.Equal(t, int64(6), seq)
 
 				// bcrypt keys authenticate and are upgraded to SHA-256.
 				apiKey, err := hsdb.AuthenticateAPIKey(
-					"hskey-api-ZRVzG0vKkUb4-dqem7jxt7Aun0JqfZpbsvrBDYdQV-RK8S9qbiAAniiuTxIj73LeDUDukVYJBqmDh")
+					"hskey-api-ZRVzG0vKkUb4-dqem7jxt7Aun0JqfZpbsvrBDYdQV-RK8S9qbiAAniiuTxIj73LeDUDukVYJBqmDh",
+				)
 				require.NoError(t, err)
-				assert.Greater(t, apiKey.ID, uint64(5), "API keys are renumbered after pre-auth keys")
+				assert.Greater(
+					t,
+					apiKey.ID,
+					uint64(5),
+					"API keys are renumbered after pre-auth keys",
+				)
 
 				pak, err := hsdb.GetPreAuthKey(
-					"hskey-auth-H3XVw1W-6s4J-KTmfCUFG_4gJ8CuI5j3W67DX8eMnQJi6W8ToVK0esXMrPK5YTm_p8THq6VnH22-K")
+					"hskey-auth-H3XVw1W-6s4J-KTmfCUFG_4gJ8CuI5j3W67DX8eMnQJi6W8ToVK0esXMrPK5YTm_p8THq6VnH22-K",
+				)
 				require.NoError(t, err)
 				assert.Equal(t, uint64(1), pak.ID)
 
@@ -220,7 +241,12 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 				node1 := byHostname["node1"]
 				require.NotNil(t, node1, "node1 should exist")
 				require.NotNil(t, node1.UserID, "node1 user_id should be recovered")
-				assert.Equal(t, uint(2), *node1.UserID, "node1 should be recovered to user2")
+				assert.Equal(
+					t,
+					uint(2),
+					*node1.UserID,
+					"node1 should be recovered to user2",
+				)
 
 				// Node 2: genuinely tagged, correctly cleared. Must stay cleared.
 				node2 := byHostname["node2"]
@@ -237,7 +263,12 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 				node4 := byHostname["node4"]
 				require.NotNil(t, node4, "node4 should exist")
 				require.NotNil(t, node4.UserID, "node4 user_id should be untouched")
-				assert.Equal(t, uint(1), *node4.UserID, "node4 should still belong to user1")
+				assert.Equal(
+					t,
+					uint(1),
+					*node4.UserID,
+					"node4 should still belong to user1",
+				)
 			},
 		},
 		// TODO(kradalby): remove in 0.31 with the 0.29.x migrations.
@@ -267,7 +298,11 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 				node1 := byHostname["node1"]
 				require.NotNil(t, node1, "node1 should exist")
 				assert.True(t, node1.IsTagged(), "node1 should be tagged")
-				assert.Nil(t, node1.Expiry, "node1 (tagged) stale expiry should be cleared")
+				assert.Nil(
+					t,
+					node1.Expiry,
+					"node1 (tagged) stale expiry should be cleared",
+				)
 				assert.False(t, node1.IsExpired(), "node1 must not be reported expired")
 
 				// Node 2: tagged with a FUTURE expiry. Tagged nodes never expire,
@@ -281,27 +316,59 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 				node3 := byHostname["node3"]
 				require.NotNil(t, node3, "node3 should exist")
 				assert.True(t, node3.IsTagged(), "node3 should be tagged")
-				assert.Nil(t, node3.Expiry, "node3 (tagged) NULL expiry should be preserved")
+				assert.Nil(
+					t,
+					node3.Expiry,
+					"node3 (tagged) NULL expiry should be preserved",
+				)
 
 				// Node 4: untagged (tags='null') with a PAST expiry. PRESERVED —
 				// the migration must not touch user-owned nodes.
 				node4 := byHostname["node4"]
 				require.NotNil(t, node4, "node4 should exist")
-				assert.False(t, node4.IsTagged(), "node4 (tags='null') should be untagged")
-				require.NotNil(t, node4.Expiry, "node4 (user-owned) expiry must be preserved")
-				assert.Equal(t, 2020, node4.Expiry.UTC().Year(), "node4 past expiry preserved")
+				assert.False(
+					t,
+					node4.IsTagged(),
+					"node4 (tags='null') should be untagged",
+				)
+				require.NotNil(
+					t,
+					node4.Expiry,
+					"node4 (user-owned) expiry must be preserved",
+				)
+				assert.Equal(
+					t,
+					2020,
+					node4.Expiry.UTC().Year(),
+					"node4 past expiry preserved",
+				)
 
 				// Node 5: untagged (tags='[]') with a FUTURE expiry. PRESERVED.
 				node5 := byHostname["node5"]
 				require.NotNil(t, node5, "node5 should exist")
 				assert.False(t, node5.IsTagged(), "node5 (tags='[]') should be untagged")
-				require.NotNil(t, node5.Expiry, "node5 (user-owned) expiry must be preserved")
-				assert.Equal(t, 2099, node5.Expiry.UTC().Year(), "node5 future expiry preserved")
+				require.NotNil(
+					t,
+					node5.Expiry,
+					"node5 (user-owned) expiry must be preserved",
+				)
+				assert.Equal(
+					t,
+					2099,
+					node5.Expiry.UTC().Year(),
+					"node5 future expiry preserved",
+				)
 
 				// 202611171200-node-key-expiry-disabled: the switch is on for
 				// tagged nodes only.
 				for _, n := range nodes {
-					assert.Equal(t, n.IsTagged(), n.KeyExpiryDisabled, "%s key expiry switch", n.Hostname)
+					assert.Equal(
+						t,
+						n.IsTagged(),
+						n.KeyExpiryDisabled,
+						"%s key expiry switch",
+						n.Hostname,
+					)
 				}
 			},
 		},
@@ -310,7 +377,10 @@ func TestSQLiteMigrationAndDataValidation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.dbPath, func(t *testing.T) {
 			if !strings.HasSuffix(tt.dbPath, ".sql") {
-				t.Fatalf("TestSQLiteMigrationAndDataValidation only supports .sql files, got: %s", tt.dbPath)
+				t.Fatalf(
+					"TestSQLiteMigrationAndDataValidation only supports .sql files, got: %s",
+					tt.dbPath,
+				)
 			}
 
 			hsdb := dbForTestWithPath(t, tt.dbPath)
@@ -365,7 +435,10 @@ func TestConstraints(t *testing.T) {
 					ID:   1,
 					Name: "user1",
 				}
-				user.ProviderIdentifier = sql.NullString{String: "http://test.com/user1", Valid: true}
+				user.ProviderIdentifier = sql.NullString{
+					String: "http://test.com/user1",
+					Valid:  true,
+				}
 
 				err := db.Save(&user).Error
 				require.NoError(t, err)
@@ -374,7 +447,10 @@ func TestConstraints(t *testing.T) {
 					ID:   2,
 					Name: "user1",
 				}
-				user.ProviderIdentifier = sql.NullString{String: "http://test.com/user1", Valid: true}
+				user.ProviderIdentifier = sql.NullString{
+					String: "http://test.com/user1",
+					Valid:  true,
+				}
 
 				err = db.Save(&user).Error
 				requireConstraintFailed(t, err)
@@ -387,7 +463,10 @@ func TestConstraints(t *testing.T) {
 					ID:   1,
 					Name: "user1",
 				}
-				user.ProviderIdentifier = sql.NullString{String: "http://test.com/user1", Valid: true}
+				user.ProviderIdentifier = sql.NullString{
+					String: "http://test.com/user1",
+					Valid:  true,
+				}
 
 				err := db.Save(&user).Error
 				require.NoError(t, err)
@@ -396,7 +475,10 @@ func TestConstraints(t *testing.T) {
 					ID:   2,
 					Name: "user1.1",
 				}
-				user.ProviderIdentifier = sql.NullString{String: "http://test.com/user1", Valid: true}
+				user.ProviderIdentifier = sql.NullString{
+					String: "http://test.com/user1",
+					Valid:  true,
+				}
 
 				err = db.Save(&user).Error
 				requireConstraintFailed(t, err)
@@ -409,8 +491,11 @@ func TestConstraints(t *testing.T) {
 				require.NoError(t, err)
 
 				user := types.User{
-					Name:               "user1",
-					ProviderIdentifier: sql.NullString{String: "http://test.com/user1", Valid: true},
+					Name: "user1",
+					ProviderIdentifier: sql.NullString{
+						String: "http://test.com/user1",
+						Valid:  true,
+					},
 				}
 
 				err = db.Save(&user).Error
@@ -421,8 +506,11 @@ func TestConstraints(t *testing.T) {
 			name: "allow-duplicate-username-oidc-then-cli",
 			run: func(t *testing.T, db *gorm.DB) { //nolint:thelper
 				user := types.User{
-					Name:               "user1",
-					ProviderIdentifier: sql.NullString{String: "http://test.com/user1", Valid: true},
+					Name: "user1",
+					ProviderIdentifier: sql.NullString{
+						String: "http://test.com/user1",
+						Valid:  true,
+					},
 				}
 
 				err := db.Save(&user).Error
@@ -498,12 +586,14 @@ func TestPostgresMigrationAndDataValidation(t *testing.T) {
 				assert.Len(t, ephemeral, 2)
 
 				apiKey, err := hsdb.AuthenticateAPIKey(
-					"hskey-api-SdBE2-ozHMyK-HjrXcK0p7TYzcbylruVbFWlyt6HjcHwo7x_GLPLhAalGRfqet4IrZU-q91oeYeEN")
+					"hskey-api-SdBE2-ozHMyK-HjrXcK0p7TYzcbylruVbFWlyt6HjcHwo7x_GLPLhAalGRfqet4IrZU-q91oeYeEN",
+				)
 				require.NoError(t, err)
 				assert.Greater(t, apiKey.ID, uint64(5))
 
 				_, err = hsdb.GetPreAuthKey(
-					"hskey-auth-RsYnjtPRQ36o-diMamZSeVhqfNiuKCp8sogtHIbfYfAkZ9iQm7e4naK-Wm2uUK-kHd56_IKGQQNTo")
+					"hskey-auth-RsYnjtPRQ36o-diMamZSeVhqfNiuKCp8sogtHIbfYfAkZ9iQm7e4naK-Wm2uUK-kHd56_IKGQQNTo",
+				)
 				require.NoError(t, err)
 
 				// The sequence was advanced past the explicit pre-auth ids.
@@ -514,7 +604,13 @@ func TestPostgresMigrationAndDataValidation(t *testing.T) {
 				requireCredentialConstraints(t, hsdb.DB)
 
 				// Ids of keys deleted before the upgrade are not reused.
-				pak, err := hsdb.CreatePreAuthKey(nil, false, false, nil, []string{"tag:x"})
+				pak, err := hsdb.CreatePreAuthKey(
+					nil,
+					false,
+					false,
+					nil,
+					[]string{"tag:x"},
+				)
 				require.NoError(t, err)
 				assert.Greater(t, pak.ID, uint64(9))
 			},
@@ -559,10 +655,22 @@ func restorePostgresFixture(t *testing.T, u *url.URL, dumpPath string, preSQL ..
 
 	pgRestorePath, err := exec.LookPath("pg_restore")
 	if err != nil {
-		t.Fatal("pg_restore not found in PATH. Please install it and ensure it is accessible.")
+		t.Fatal(
+			"pg_restore not found in PATH. Please install it and ensure it is accessible.",
+		)
 	}
 
-	cmd := exec.CommandContext(context.Background(), pgRestorePath, "--verbose", "--if-exists", "--clean", "--no-owner", "--dbname", u.String(), dumpPath)
+	cmd := exec.CommandContext(
+		context.Background(),
+		pgRestorePath,
+		"--verbose",
+		"--if-exists",
+		"--clean",
+		"--no-owner",
+		"--dbname",
+		u.String(),
+		dumpPath,
+	)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -641,7 +749,10 @@ func dbForTestWithPath(t *testing.T, sqlFilePath string) *HSDatabase {
 func TestSQLiteMigrationDanglingCredentialOwner(t *testing.T) {
 	dbPath := t.TempDir() + "/headscale_test.db"
 
-	require.NoError(t, createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath))
+	require.NoError(
+		t,
+		createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath),
+	)
 
 	// Bring the dump to the pre-credentials development schema by hand, with
 	// rows owned by a user id that does not exist.
@@ -692,7 +803,10 @@ func TestSQLiteMigrationDanglingCredentialOwner(t *testing.T) {
 func TestSQLiteMigrationToCredentialsIsAtomic(t *testing.T) {
 	dbPath := t.TempDir() + "/headscale_test.db"
 
-	require.NoError(t, createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath))
+	require.NoError(
+		t,
+		createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath),
+	)
 
 	raw, err := sql.Open("sqlite", dbPath)
 	require.NoError(t, err)
@@ -701,7 +815,10 @@ func TestSQLiteMigrationToCredentialsIsAtomic(t *testing.T) {
 
 	// An index of the same name makes the migration's final CREATE INDEX fail
 	// after the backfill and the nodes rebuild have run.
-	_, err = raw.ExecContext(context.Background(), `CREATE INDEX idx_nodes_auth_key_id ON users(id)`)
+	_, err = raw.ExecContext(
+		context.Background(),
+		`CREATE INDEX idx_nodes_auth_key_id ON users(id)`,
+	)
 	require.NoError(t, err)
 
 	cfg := &types.Config{
@@ -717,8 +834,16 @@ func TestSQLiteMigrationToCredentialsIsAtomic(t *testing.T) {
 
 	var paks, nodes int
 
-	require.NoError(t, raw.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM pre_auth_keys`).Scan(&paks))
-	require.NoError(t, raw.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM nodes`).Scan(&nodes))
+	require.NoError(
+		t,
+		raw.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM pre_auth_keys`).
+			Scan(&paks),
+	)
+	require.NoError(
+		t,
+		raw.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM nodes`).
+			Scan(&nodes),
+	)
 	assert.Equal(t, 5, paks, "pre_auth_keys must be untouched")
 	assert.Equal(t, 5, nodes, "nodes must be untouched")
 
@@ -791,7 +916,10 @@ func TestSQLiteRejectsPre029Database(t *testing.T) {
 		t.Run(dump.Name(), func(t *testing.T) {
 			dbPath := t.TempDir() + "/headscale_test.db"
 
-			err := createSQLiteFromSQLFile(filepath.Join("testdata/sqlite_too_old", dump.Name()), dbPath)
+			err := createSQLiteFromSQLFile(
+				filepath.Join("testdata/sqlite_too_old", dump.Name()),
+				dbPath,
+			)
 			require.NoError(t, err)
 
 			schema := func() string {
@@ -801,7 +929,8 @@ func TestSQLiteRejectsPre029Database(t *testing.T) {
 				defer raw.Close()
 
 				var s string
-				require.NoError(t, raw.QueryRowContext(context.Background(),
+				require.NoError(t, raw.QueryRowContext(
+					context.Background(),
 					"SELECT group_concat(sql, ';') FROM (SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name)",
 				).Scan(&s))
 
@@ -882,10 +1011,34 @@ func TestCredentialTableRoundTrip(t *testing.T) {
 
 	now := time.Now().UTC()
 	creds := []types.Credential{
-		{Kind: types.CredentialAPIKey, Identifier: "apikey000001", Hash: []byte("$h1"), CreatedAt: &now},
-		{Kind: types.CredentialPreAuthKey, Identifier: "authkey00001", Hash: []byte("$h2"), Reusable: true, Tags: []string{"tag:a"}, CreatedAt: &now},
-		{Kind: types.CredentialOAuthClient, Identifier: "client000001", Hash: []byte("$h3"), Scopes: []string{"devices:read"}, CreatedAt: &now},
-		{Kind: types.CredentialOAuthToken, Identifier: "oauthtok0001", Hash: []byte("$h4"), ClientID: "client000001", CreatedAt: &now},
+		{
+			Kind:       types.CredentialAPIKey,
+			Identifier: "apikey000001",
+			Hash:       []byte("$h1"),
+			CreatedAt:  &now,
+		},
+		{
+			Kind:       types.CredentialPreAuthKey,
+			Identifier: "authkey00001",
+			Hash:       []byte("$h2"),
+			Reusable:   true,
+			Tags:       []string{"tag:a"},
+			CreatedAt:  &now,
+		},
+		{
+			Kind:       types.CredentialOAuthClient,
+			Identifier: "client000001",
+			Hash:       []byte("$h3"),
+			Scopes:     []string{"devices:read"},
+			CreatedAt:  &now,
+		},
+		{
+			Kind:       types.CredentialOAuthToken,
+			Identifier: "oauthtok0001",
+			Hash:       []byte("$h4"),
+			ClientID:   "client000001",
+			CreatedAt:  &now,
+		},
 	}
 
 	for i := range creds {
@@ -902,11 +1055,17 @@ func TestCredentialTableRoundTrip(t *testing.T) {
 	// The composite (kind, identifier) index permits the same identifier under a
 	// different kind but rejects a duplicate within a kind.
 	require.NoError(t, db.DB.Save(&types.Credential{
-		Kind: types.CredentialAPIKey, Identifier: "client000001", Hash: []byte("$h5"), CreatedAt: &now,
+		Kind:       types.CredentialAPIKey,
+		Identifier: "client000001",
+		Hash:       []byte("$h5"),
+		CreatedAt:  &now,
 	}).Error)
 
 	err = db.DB.Save(&types.Credential{
-		Kind: types.CredentialAPIKey, Identifier: "apikey000001", Hash: []byte("$dup"), CreatedAt: &now,
+		Kind:       types.CredentialAPIKey,
+		Identifier: "apikey000001",
+		Hash:       []byte("$dup"),
+		CreatedAt:  &now,
 	}).Error
 	require.Error(t, err, "duplicate (kind, identifier) must be rejected")
 }
@@ -920,8 +1079,16 @@ func requireCredentialConstraints(t *testing.T, db *gorm.DB) {
 	now := time.Now().UTC()
 
 	bad := map[string]types.Credential{
-		"unknown kind":        {Kind: "bogus", Identifier: "chk000000001", Hash: []byte("$sha256$00")},
-		"hash format":         {Kind: types.CredentialAPIKey, Identifier: "chk000000002", Hash: []byte("plain")},
+		"unknown kind": {
+			Kind:       "bogus",
+			Identifier: "chk000000001",
+			Hash:       []byte("$sha256$00"),
+		},
+		"hash format": {
+			Kind:       types.CredentialAPIKey,
+			Identifier: "chk000000002",
+			Hash:       []byte("plain"),
+		},
 		"missing hash usable": {Kind: types.CredentialAPIKey, Identifier: "chk000000003"},
 	}
 	for name, cred := range bad {
@@ -931,7 +1098,9 @@ func requireCredentialConstraints(t *testing.T, db *gorm.DB) {
 	// Only the migration writes hashless rows, as NULL.
 	require.NoError(t, db.Exec(
 		`INSERT INTO credentials (kind, identifier, hash, revoked) VALUES (?, ?, NULL, ?)`,
-		types.CredentialPreAuthKey, "chk000000004", now,
+		types.CredentialPreAuthKey,
+		"chk000000004",
+		now,
 	).Error, "a revoked row may lack a hash")
 }
 
@@ -992,12 +1161,18 @@ func sqliteTestConfig(path string) *types.Config {
 func TestSQLiteMigrationKeepsPreAuthKeySequence(t *testing.T) {
 	dbPath := t.TempDir() + "/headscale_test.db"
 
-	require.NoError(t, createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath))
+	require.NoError(
+		t,
+		createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath),
+	)
 
 	raw, err := sql.Open("sqlite", dbPath)
 	require.NoError(t, err)
 
-	_, err = raw.ExecContext(context.Background(), `UPDATE sqlite_sequence SET seq = 9 WHERE name = 'pre_auth_keys'`)
+	_, err = raw.ExecContext(
+		context.Background(),
+		`UPDATE sqlite_sequence SET seq = 9 WHERE name = 'pre_auth_keys'`,
+	)
 	require.NoError(t, err)
 	require.NoError(t, raw.Close())
 
@@ -1019,7 +1194,10 @@ func TestSQLiteMigrationKeepsPreAuthKeySequence(t *testing.T) {
 func TestRevokedKeysBackingNodesSurviveCollection(t *testing.T) {
 	dbPath := t.TempDir() + "/headscale_test.db"
 
-	require.NoError(t, createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath))
+	require.NoError(
+		t,
+		createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath),
+	)
 
 	hsdb, err := NewHeadscaleDatabase(t.Context(), sqliteTestConfig(dbPath))
 	require.NoError(t, err)
@@ -1058,12 +1236,23 @@ func TestRevokedKeysBackingNodesSurviveCollection(t *testing.T) {
 func TestNodeEphemeralMigrationRerunKeepsFlags(t *testing.T) {
 	dbPath := t.TempDir() + "/headscale_test.db"
 
-	require.NoError(t, createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath))
+	require.NoError(
+		t,
+		createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", dbPath),
+	)
 
 	hsdb, err := NewHeadscaleDatabase(t.Context(), sqliteTestConfig(dbPath))
 	require.NoError(t, err)
-	require.NoError(t, hsdb.DB.Exec(`UPDATE nodes SET ephemeral = false WHERE id = 3`).Error)
-	require.NoError(t, hsdb.DB.Exec(`DELETE FROM migrations WHERE id = '202610211300-node-ephemeral'`).Error)
+	require.NoError(
+		t,
+		hsdb.DB.Exec(`UPDATE nodes SET ephemeral = false WHERE id = 3`).Error,
+	)
+	require.NoError(
+		t,
+		hsdb.DB.Exec(
+			`DELETE FROM migrations WHERE id = '202610211300-node-ephemeral'`,
+		).Error,
+	)
 	require.NoError(t, hsdb.Close())
 
 	hsdb, err = NewHeadscaleDatabase(t.Context(), sqliteTestConfig(dbPath))
@@ -1214,7 +1403,10 @@ func TestLastControlAddressMigration(t *testing.T) {
 
 	database, err := NewHeadscaleDatabase(t.Context(), cfg)
 	require.NoError(t, err, "a fresh database must match schema.sql")
-	require.True(t, database.DB.Migrator().HasColumn(&types.Node{}, "last_control_address"))
+	require.True(
+		t,
+		database.DB.Migrator().HasColumn(&types.Node{}, "last_control_address"),
+	)
 
 	user := database.CreateUserForTest("migration-user")
 	node := database.CreateRegisteredNodeForTest(user, "migration-node")
@@ -1228,14 +1420,20 @@ func TestLastControlAddressMigration(t *testing.T) {
 	require.Equal(t, int64(1), result.RowsAffected)
 	require.NoError(t,
 		database.DB.Exec("ALTER TABLE nodes DROP COLUMN last_control_address").Error)
-	require.False(t, database.DB.Migrator().HasColumn(&types.Node{}, "last_control_address"))
+	require.False(
+		t,
+		database.DB.Migrator().HasColumn(&types.Node{}, "last_control_address"),
+	)
 	require.NoError(t, database.Close())
 
 	upgraded, err := NewHeadscaleDatabase(t.Context(), cfg)
 	require.NoError(t, err, "a database without last_control_address must upgrade")
 	t.Cleanup(func() { _ = upgraded.Close() })
 
-	require.True(t, upgraded.DB.Migrator().HasColumn(&types.Node{}, "last_control_address"))
+	require.True(
+		t,
+		upgraded.DB.Migrator().HasColumn(&types.Node{}, "last_control_address"),
+	)
 	reloaded, err := upgraded.GetNodeByID(node.ID)
 	require.NoError(t, err)
 	assert.Nil(t, reloaded.LastControlAddress,
@@ -1273,17 +1471,28 @@ func expiryBackends(t *testing.T, fn func(t *testing.T, b expiryBackend)) {
 		fn(t, expiryBackend{
 			open: func() (*HSDatabase, error) {
 				return NewHeadscaleDatabase(t.Context(), &types.Config{
-					Database: types.DatabaseConfig{Type: types.DatabaseSqlite, Sqlite: types.SqliteConfig{Path: path}},
-					Policy:   types.PolicyConfig{Mode: types.PolicyModeDB},
+					Database: types.DatabaseConfig{
+						Type:   types.DatabaseSqlite,
+						Sqlite: types.SqliteConfig{Path: path},
+					},
+					Policy: types.PolicyConfig{Mode: types.PolicyModeDB},
 				})
 			},
 			exec: exec,
 			release: func(stmts ...string) {
-				require.NoError(t, createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", path))
+				require.NoError(
+					t,
+					createSQLiteFromSQLFile(
+						"testdata/sqlite/headscale_0.29.3_dump.sql",
+						path,
+					),
+				)
 				exec(stmts...)
 			},
 			stopAt: func(when string) {
-				exec(`CREATE TRIGGER stop_start ` + when + ` BEGIN SELECT RAISE(ABORT, 'stopped'); END`)
+				exec(
+					`CREATE TRIGGER stop_start ` + when + ` BEGIN SELECT RAISE(ABORT, 'stopped'); END`,
+				)
 			},
 			drop: func() { exec(`DROP TRIGGER stop_start`) },
 		})
@@ -1312,8 +1521,12 @@ func expiryBackends(t *testing.T, fn func(t *testing.T, b expiryBackend)) {
 					Database: types.DatabaseConfig{
 						Type: types.DatabasePostgres,
 						Postgres: types.PostgresConfig{
-							Host: u.Hostname(), User: u.User.Username(), Name: strings.TrimLeft(u.Path, "/"),
-							Pass: types.Secret(pass), Port: port, Ssl: "disable",
+							Host: u.Hostname(),
+							User: u.User.Username(),
+							Name: strings.TrimLeft(u.Path, "/"),
+							Pass: types.Secret(pass),
+							Port: port,
+							Ssl:  "disable",
 						},
 					},
 					Policy: types.PolicyConfig{Mode: types.PolicyModeDB},
@@ -1321,7 +1534,11 @@ func expiryBackends(t *testing.T, fn func(t *testing.T, b expiryBackend)) {
 			},
 			exec: exec,
 			release: func(stmts ...string) {
-				restorePostgresFixture(t, u, "testdata/postgres/headscale_0.29.3.pssql", stmts...)
+				restorePostgresFixture(
+					t,
+					u,
+					"testdata/postgres/headscale_0.29.3.pssql",
+					stmts...)
 			},
 			stopAt: func(when string) {
 				when = strings.Replace(when, "WHEN", "FOR EACH ROW WHEN (", 1) + ")"
@@ -1356,7 +1573,9 @@ func releasedExpiryRows(past, future time.Time) []string {
 	return []string{
 		// node4 is tagged in the fixture.
 		`UPDATE nodes SET expiry = ` + ts(past) + ` WHERE id = 4`,
-		`UPDATE nodes SET tags = '["tag:server"]', user_id = NULL, expiry = ` + ts(future) + ` WHERE id = 1`,
+		`UPDATE nodes SET tags = '["tag:server"]', user_id = NULL, expiry = ` + ts(
+			future,
+		) + ` WHERE id = 1`,
 		`UPDATE nodes SET tags = '["tag:server"]', user_id = NULL, expiry = NULL WHERE id = 2`,
 		`UPDATE nodes SET expiry = NULL WHERE id = 3`,
 		`UPDATE nodes SET expiry = ` + ts(past) + ` WHERE id = 5`,
@@ -1368,7 +1587,10 @@ func releasedExpiryRows(past, future time.Time) []string {
 func assertReleasedExpiry(t *testing.T, hsdb *HSDatabase, future time.Time) {
 	t.Helper()
 
-	nodes, err := Read(hsdb.DB, func(rx *gorm.DB) (types.Nodes, error) { return ListNodes(rx) })
+	nodes, err := Read(
+		hsdb.DB,
+		func(rx *gorm.DB) (types.Nodes, error) { return ListNodes(rx) },
+	)
 	require.NoError(t, err)
 
 	byID := make(map[types.NodeID]*types.Node, len(nodes))
@@ -1390,9 +1612,21 @@ func assertReleasedExpiry(t *testing.T, hsdb *HSDatabase, future time.Time) {
 		n := byID[want.id]
 		require.NotNil(t, n, "node %d", want.id)
 		assert.Equal(t, want.tagged, n.IsTagged(), "node %d tagged", want.id)
-		assert.Equal(t, want.switchOn, n.KeyExpiryDisabled, "node %d key expiry switch", want.id)
+		assert.Equal(
+			t,
+			want.switchOn,
+			n.KeyExpiryDisabled,
+			"node %d key expiry switch",
+			want.id,
+		)
 		assert.Equal(t, want.expiredNow, n.IsExpired(), "node %d expired now", want.id)
-		assert.Equal(t, want.expiredLtr, n.IsExpiredAt(future.Add(time.Hour)), "node %d expired after the future expiry", want.id)
+		assert.Equal(
+			t,
+			want.expiredLtr,
+			n.IsExpiredAt(future.Add(time.Hour)),
+			"node %d expired after the future expiry",
+			want.id,
+		)
 	}
 }
 
@@ -1445,26 +1679,58 @@ func TestTaggedNodeKeyExpiryAlreadyMigrated(t *testing.T) {
 			switchOn bool
 		}{{"tagged-off", true}, {"tagged-on", false}} {
 			node := hsdb.CreateNodeForTest(user, n.host)
-			require.NoError(t, hsdb.DB.Model(&types.Node{}).Where("id = ?", node.ID).Updates(map[string]any{
-				"tags": `["tag:ci"]`, "user_id": nil, "expiry": past, "key_expiry_disabled": n.switchOn,
-			}).Error)
+			require.NoError(
+				t,
+				hsdb.DB.Model(&types.Node{}).
+					Where("id = ?", node.ID).
+					Updates(map[string]any{
+						"tags":                `["tag:ci"]`,
+						"user_id":             nil,
+						"expiry":              past,
+						"key_expiry_disabled": n.switchOn,
+					}).
+					Error,
+			)
 		}
 
-		before, err := Read(hsdb.DB, func(rx *gorm.DB) (types.Nodes, error) { return ListNodes(rx) })
+		before, err := Read(
+			hsdb.DB,
+			func(rx *gorm.DB) (types.Nodes, error) { return ListNodes(rx) },
+		)
 		require.NoError(t, err)
 		require.NoError(t, hsdb.Close())
 
 		hsdb = mustOpen(t, b)
-		after, err := Read(hsdb.DB, func(rx *gorm.DB) (types.Nodes, error) { return ListNodes(rx) })
+		after, err := Read(
+			hsdb.DB,
+			func(rx *gorm.DB) (types.Nodes, error) { return ListNodes(rx) },
+		)
 		require.NoError(t, err)
 		require.NoError(t, hsdb.Close())
 
 		require.Len(t, after, len(before))
 
 		for i := range before {
-			assert.Equal(t, before[i].KeyExpiryDisabled, after[i].KeyExpiryDisabled, "%s switch", before[i].Hostname)
-			assert.True(t, before[i].Expiry.Equal(*after[i].Expiry), "%s expiry", before[i].Hostname)
-			assert.Equal(t, before[i].IsExpired(), after[i].IsExpired(), "%s expired", before[i].Hostname)
+			assert.Equal(
+				t,
+				before[i].KeyExpiryDisabled,
+				after[i].KeyExpiryDisabled,
+				"%s switch",
+				before[i].Hostname,
+			)
+			assert.True(
+				t,
+				before[i].Expiry.Equal(*after[i].Expiry),
+				"%s expiry",
+				before[i].Hostname,
+			)
+			assert.Equal(
+				t,
+				before[i].IsExpired(),
+				after[i].IsExpired(),
+				"%s expired",
+				before[i].Hostname,
+			)
 		}
 	})
 }
@@ -1520,7 +1786,11 @@ func TestCreatedByUserMigration(t *testing.T) {
 			require.NoError(t, err)
 			assert.Nil(t, got.CreatedByUserID, "an old row knows no creator")
 
-			made := &types.Node{Hostname: "made", Tags: []string{"tag:ci"}, CreatedByUserID: &alice.ID}
+			made := &types.Node{
+				Hostname:        "made",
+				Tags:            []string{"tag:ci"},
+				CreatedByUserID: &alice.ID,
+			}
 			require.NoError(t, hsdb.DB.Save(made).Error)
 
 			key, err := hsdb.CreatePreAuthKey(nil, true, false, nil, []string{"tag:ci"})
@@ -1573,7 +1843,10 @@ func stoppedDB(t *testing.T, wal bool) *types.Config {
 	d.CreateRegisteredNodeForTest(d.CreateUserForTest("bob"), "laptop")
 	_, err = d.SetPolicy("{}")
 	require.NoError(t, err)
-	require.NoError(t, d.DB.Exec("UPDATE database_versions SET version = ?", asIsStored).Error)
+	require.NoError(
+		t,
+		d.DB.Exec("UPDATE database_versions SET version = ?", asIsStored).Error,
+	)
 	require.NoError(t, d.Close())
 
 	return cfg
@@ -1603,7 +1876,8 @@ func crashed(t *testing.T, cfg *types.Config) *types.Config {
 
 		b, err := os.ReadFile(src + suffix)
 		require.NoError(t, err)
-		require.NoError(t, os.WriteFile(dst+suffix, b, 0o600)) //nolint:gosec // a directory of the test
+		//nolint:gosec // a directory of the test
+		require.NoError(t, os.WriteFile(dst+suffix, b, 0o600))
 	}
 
 	if cfg.Database.Sqlite.WriteAheadLog {
@@ -1621,7 +1895,11 @@ func crashed(t *testing.T, cfg *types.Config) *types.Config {
 		require.NoError(t, err)
 		_, err = conn.ExecContext(t.Context(), "BEGIN")
 		require.NoError(t, err)
-		_, err = conn.ExecContext(t.Context(), "UPDATE policies SET data = '// uncommitted' || ?", strings.Repeat(" ", 4<<20))
+		_, err = conn.ExecContext(
+			t.Context(),
+			"UPDATE policies SET data = '// uncommitted' || ?",
+			strings.Repeat(" ", 4<<20),
+		)
 		require.NoError(t, err)
 
 		copied("")
@@ -1671,7 +1949,8 @@ func crashedCopy(t *testing.T, cfg *types.Config) *types.Config {
 		}
 
 		require.NoError(t, err)
-		require.NoError(t, os.WriteFile(dst+suffix, b, 0o600)) //nolint:gosec // a directory of the test
+		//nolint:gosec // a directory of the test
+		require.NoError(t, os.WriteFile(dst+suffix, b, 0o600))
 	}
 
 	c := *cfg
@@ -1718,98 +1997,121 @@ func TestOpenAsIs(t *testing.T) {
 	}
 
 	for _, wal := range []bool{true, false} {
-		t.Run(map[bool]string{true: "write-ahead log", false: "rollback journal"}[wal], func(t *testing.T) {
-			t.Run("a read", func(t *testing.T) { read(t, stoppedDB(t, wal), "{}") })
+		t.Run(
+			map[bool]string{true: "write-ahead log", false: "rollback journal"}[wal],
+			func(t *testing.T) {
+				t.Run("a read", func(t *testing.T) { read(t, stoppedDB(t, wal), "{}") })
 
-			t.Run("a read of a read-only file", func(t *testing.T) {
-				cfg := stoppedDB(t, wal)
-				require.NoError(t, os.Chmod(cfg.SQLitePath(), 0o444))
+				t.Run("a read of a read-only file", func(t *testing.T) {
+					cfg := stoppedDB(t, wal)
+					require.NoError(t, os.Chmod(cfg.SQLitePath(), 0o444))
 
-				read(t, cfg, "{}")
-			})
-
-			t.Run("a read after a crash", func(t *testing.T) {
-				cfg := crashed(t, stoppedDB(t, wal))
-
-				if wal {
-					require.Equal(t, "// newest", policyIn(t, cfg), "the server's recovery")
-					read(t, cfg, "// newest")
-
-					return
-				}
-
-				require.Equal(t, "{}", policyIn(t, cfg), "the server's recovery")
-
-				before, err := os.ReadFile(cfg.SQLitePath())
-				require.NoError(t, err)
-
-				_, err = OpenAsIs(cfg, true)
-				require.ErrorIs(t, err, ErrNeedsRecovery)
-
-				after, err := os.ReadFile(cfg.SQLitePath())
-				require.NoError(t, err)
-				require.True(t, bytes.Equal(before, after), "a read changed the database file")
-				require.FileExists(t, cfg.SQLitePath()+"-journal")
-			})
-
-			t.Run("a write stores the policy and nothing else", func(t *testing.T) {
-				cfg := stoppedDB(t, wal)
-
-				d, err := OpenAsIs(cfg, false)
-				require.NoError(t, err)
-
-				// A large policy replaced leaves free pages, which a VACUUM
-				// would take back: the file is the server's to compact.
-				_, err = d.SetPolicy(strings.Repeat(" ", 1<<20) + "{}")
-				require.NoError(t, err)
-				_, err = d.SetPolicy("// new\n{}")
-				require.NoError(t, err)
-				require.NoError(t, d.Close())
-
-				entries, err := os.ReadDir(filepath.Dir(cfg.SQLitePath()))
-				require.NoError(t, err)
-
-				// The server's lock file stays by design; see lockSQLite.
-				entries = slices.DeleteFunc(entries, func(e os.DirEntry) bool {
-					return e.Name() == filepath.Base(cfg.SQLitePath())+".lock"
+					read(t, cfg, "{}")
 				})
-				require.Len(t, entries, 1, "a write left files beside the database")
 
-				d, err = OpenAsIs(cfg, true)
-				require.NoError(t, err)
+				t.Run("a read after a crash", func(t *testing.T) {
+					cfg := crashed(t, stoppedDB(t, wal))
 
-				defer d.Close()
+					if wal {
+						require.Equal(
+							t,
+							"// newest",
+							policyIn(t, cfg),
+							"the server's recovery",
+						)
+						read(t, cfg, "// newest")
 
-				p, err := d.GetPolicy()
-				require.NoError(t, err)
-				require.Equal(t, "// new\n{}", p.Data)
+						return
+					}
 
-				var free int
+					require.Equal(t, "{}", policyIn(t, cfg), "the server's recovery")
 
-				require.NoError(t, d.DB.Raw("PRAGMA freelist_count").Scan(&free).Error)
-				require.Positive(t, free, "the database was compacted")
+					before, err := os.ReadFile(cfg.SQLitePath())
+					require.NoError(t, err)
 
-				var version string
+					_, err = OpenAsIs(cfg, true)
+					require.ErrorIs(t, err, ErrNeedsRecovery)
 
-				require.NoError(t, d.DB.Raw("SELECT version FROM database_versions").Scan(&version).Error)
-				require.Equal(t, asIsStored, version, "the version was written")
-			})
-		})
+					after, err := os.ReadFile(cfg.SQLitePath())
+					require.NoError(t, err)
+					require.True(
+						t,
+						bytes.Equal(before, after),
+						"a read changed the database file",
+					)
+					require.FileExists(t, cfg.SQLitePath()+"-journal")
+				})
+
+				t.Run("a write stores the policy and nothing else", func(t *testing.T) {
+					cfg := stoppedDB(t, wal)
+
+					d, err := OpenAsIs(cfg, false)
+					require.NoError(t, err)
+
+					// A large policy replaced leaves free pages, which a VACUUM
+					// would take back: the file is the server's to compact.
+					_, err = d.SetPolicy(strings.Repeat(" ", 1<<20) + "{}")
+					require.NoError(t, err)
+					_, err = d.SetPolicy("// new\n{}")
+					require.NoError(t, err)
+					require.NoError(t, d.Close())
+
+					entries, err := os.ReadDir(filepath.Dir(cfg.SQLitePath()))
+					require.NoError(t, err)
+
+					// The server's lock file stays by design; see lockSQLite.
+					entries = slices.DeleteFunc(entries, func(e os.DirEntry) bool {
+						return e.Name() == filepath.Base(cfg.SQLitePath())+".lock"
+					})
+					require.Len(t, entries, 1, "a write left files beside the database")
+
+					d, err = OpenAsIs(cfg, true)
+					require.NoError(t, err)
+
+					defer d.Close()
+
+					p, err := d.GetPolicy()
+					require.NoError(t, err)
+					require.Equal(t, "// new\n{}", p.Data)
+
+					var free int
+
+					require.NoError(
+						t,
+						d.DB.Raw("PRAGMA freelist_count").Scan(&free).Error,
+					)
+					require.Positive(t, free, "the database was compacted")
+
+					var version string
+
+					require.NoError(
+						t,
+						d.DB.Raw("SELECT version FROM database_versions").
+							Scan(&version).
+							Error,
+					)
+					require.Equal(t, asIsStored, version, "the version was written")
+				})
+			},
+		)
 	}
 
-	t.Run("a read beside a write-ahead log in a directory it may not write", func(t *testing.T) {
-		if os.Geteuid() == 0 {
-			t.Skip("root writes every directory")
-		}
+	t.Run(
+		"a read beside a write-ahead log in a directory it may not write",
+		func(t *testing.T) {
+			if os.Geteuid() == 0 {
+				t.Skip("root writes every directory")
+			}
 
-		cfg := crashed(t, stoppedDB(t, true))
-		dir := filepath.Dir(cfg.SQLitePath())
-		require.NoError(t, os.Chmod(dir, 0o555))
-		t.Cleanup(func() { require.NoError(t, os.Chmod(dir, 0o755)) })
+			cfg := crashed(t, stoppedDB(t, true))
+			dir := filepath.Dir(cfg.SQLitePath())
+			require.NoError(t, os.Chmod(dir, 0o555))
+			t.Cleanup(func() { require.NoError(t, os.Chmod(dir, 0o755)) })
 
-		_, err := OpenAsIs(cfg, true)
-		require.ErrorIs(t, err, ErrNeedsRecovery)
-	})
+			_, err := OpenAsIs(cfg, true)
+			require.ErrorIs(t, err, ErrNeedsRecovery)
+		},
+	)
 
 	t.Run("a write while another process has the database open", func(t *testing.T) {
 		cfg := stoppedDB(t, true)
@@ -1849,7 +2151,10 @@ func TestOpenAsIs(t *testing.T) {
 
 	t.Run("an older schema", func(t *testing.T) {
 		old := filepath.Join(t.TempDir(), "old.db")
-		require.NoError(t, createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", old))
+		require.NoError(
+			t,
+			createSQLiteFromSQLFile("testdata/sqlite/headscale_0.29.3_dump.sql", old),
+		)
 
 		before, err := os.ReadFile(old)
 		require.NoError(t, err)
@@ -1888,7 +2193,10 @@ func TestOpenAsIs(t *testing.T) {
 
 			d, err := OpenAsIs(cfg, false)
 			require.NoError(t, err)
-			require.NoError(t, d.DB.Exec("INSERT INTO migrations (id) VALUES (?)", id).Error)
+			require.NoError(
+				t,
+				d.DB.Exec("INSERT INTO migrations (id) VALUES (?)", id).Error,
+			)
 			require.NoError(t, d.Close())
 
 			_, err = OpenAsIs(cfg, true)
@@ -1903,7 +2211,10 @@ func TestOpenAsIs(t *testing.T) {
 
 			d, err := OpenAsIs(cfg, false)
 			require.NoError(t, err)
-			require.NoError(t, d.DB.Exec("UPDATE database_versions SET version = ?", stored).Error)
+			require.NoError(
+				t,
+				d.DB.Exec("UPDATE database_versions SET version = ?", stored).Error,
+			)
 			require.NoError(t, d.Close())
 
 			_, err = OpenAsIs(cfg, true)
@@ -1933,7 +2244,10 @@ func TestPostgresOpenAsIs(t *testing.T) {
 	require.NoError(t, err)
 	_, err = hsdb.SetPolicy("{}")
 	require.NoError(t, err)
-	require.NoError(t, hsdb.DB.Exec("UPDATE database_versions SET version = ?", asIsStored).Error)
+	require.NoError(
+		t,
+		hsdb.DB.Exec("UPDATE database_versions SET version = ?", asIsStored).Error,
+	)
 	require.NoError(t, hsdb.Close())
 
 	d, err := OpenAsIs(cfg, true)
@@ -1973,17 +2287,28 @@ func TestPostgresOpenAsIs(t *testing.T) {
 	}, 10*time.Second, 50*time.Millisecond)
 
 	// The server's open wrote its own version; the write writes none.
-	require.NoError(t, d.DB.Exec("UPDATE database_versions SET version = ?", asIsStored).Error)
+	require.NoError(
+		t,
+		d.DB.Exec("UPDATE database_versions SET version = ?", asIsStored).Error,
+	)
 
 	_, err = d.SetPolicy("// new\n{}")
 	require.NoError(t, err)
 
 	var version string
 
-	require.NoError(t, d.DB.Raw("SELECT version FROM database_versions").Scan(&version).Error)
+	require.NoError(
+		t,
+		d.DB.Raw("SELECT version FROM database_versions").Scan(&version).Error,
+	)
 	require.Equal(t, asIsStored, version, "the version was written")
 
-	require.NoError(t, d.DB.Exec("INSERT INTO migrations (id) VALUES ('999912312359-from-the-future')").Error)
+	require.NoError(
+		t,
+		d.DB.Exec(
+			"INSERT INTO migrations (id) VALUES ('999912312359-from-the-future')",
+		).Error,
+	)
 	require.NoError(t, d.Close())
 
 	_, err = OpenAsIs(cfg, true)
@@ -2033,7 +2358,8 @@ func hold(path string) int {
 func holdOpen(t *testing.T, path string) func() string {
 	t.Helper()
 
-	cmd := exec.CommandContext(t.Context(), os.Args[0]) //nolint:gosec // the test binary itself
+	//nolint:gosec // the test binary itself
+	cmd := exec.CommandContext(t.Context(), os.Args[0])
 
 	cmd.Env = append(os.Environ(), holdDB+"="+path)
 
@@ -2089,11 +2415,29 @@ func TestCredentialFirstUsedMigration(t *testing.T) {
 			reopen := open(t)
 			hsdb := reopen()
 
-			spent, err := hsdb.CreatePreAuthKey(nil, false, false, nil, []string{"tag:ci"})
+			spent, err := hsdb.CreatePreAuthKey(
+				nil,
+				false,
+				false,
+				nil,
+				[]string{"tag:ci"},
+			)
 			require.NoError(t, err)
-			require.NoError(t, hsdb.DB.Model(&types.Credential{}).Where("id = ?", spent.ID).Update("used", true).Error)
+			require.NoError(
+				t,
+				hsdb.DB.Model(&types.Credential{}).
+					Where("id = ?", spent.ID).
+					Update("used", true).
+					Error,
+			)
 
-			reusable, err := hsdb.CreatePreAuthKey(nil, true, false, nil, []string{"tag:ci"})
+			reusable, err := hsdb.CreatePreAuthKey(
+				nil,
+				true,
+				false,
+				nil,
+				[]string{"tag:ci"},
+			)
 			require.NoError(t, err)
 
 			for _, stmt := range []string{
@@ -2131,10 +2475,18 @@ func TestCredentialFirstUsedMigration(t *testing.T) {
 
 			first := read(reusable.ID).FirstUsed
 			require.NotNil(t, first, "a use is written")
-			assert.False(t, read(reusable.ID).Used, "a reusable key's flag stays as /api/v1 shows it")
+			assert.False(
+				t,
+				read(reusable.ID).Used,
+				"a reusable key's flag stays as /api/v1 shows it",
+			)
 
 			claim()
-			assert.True(t, first.Equal(*read(reusable.ID).FirstUsed), "only the first use is written")
+			assert.True(
+				t,
+				first.Equal(*read(reusable.ID).FirstUsed),
+				"only the first use is written",
+			)
 		})
 	}
 }

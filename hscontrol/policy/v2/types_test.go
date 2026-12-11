@@ -220,14 +220,21 @@ func TestUnmarshalPolicy(t *testing.T) {
 `,
 			want: &Policy{
 				Groups: Groups{
-					Group("group:example"): []Username{Username("testuser@headscale.net")},
-					Group("group:other"):   []Username{Username("otheruser@headscale.net")},
-					Group("group:noat"):    []Username{Username("noat@")},
+					Group("group:example"): []Username{
+						Username("testuser@headscale.net"),
+					},
+					Group("group:other"): []Username{
+						Username("otheruser@headscale.net"),
+					},
+					Group("group:noat"): []Username{Username("noat@")},
 				},
 				TagOwners: TagOwners{
-					Tag("tag:user"):         Owners{up("testuser@headscale.net")},
-					Tag("tag:group"):        Owners{gp("group:other")},
-					Tag("tag:userandgroup"): Owners{up("testuser@headscale.net"), gp("group:other")},
+					Tag("tag:user"):  Owners{up("testuser@headscale.net")},
+					Tag("tag:group"): Owners{gp("group:other")},
+					Tag("tag:userandgroup"): Owners{
+						up("testuser@headscale.net"),
+						gp("group:other"),
+					},
 				},
 				Hosts: Hosts{
 					"host-1":   Prefix(mp("100.100.100.100/32")),
@@ -1676,7 +1683,10 @@ func TestUnmarshalPolicy(t *testing.T) {
 `,
 			want: &Policy{
 				Groups: Groups{
-					Group("group:admins"): []Username{Username("admin@"), Username("user1@")},
+					Group("group:admins"): []Username{
+						Username("admin@"),
+						Username("user1@"),
+					},
 				},
 				SSHs: []SSH{
 					{
@@ -1930,7 +1940,11 @@ func TestUnmarshalPolicy(t *testing.T) {
 						Action:       "accept",
 						Sources:      SSHSrcAliases{agp("autogroup:member")},
 						Destinations: SSHDstAliases{tp("tag:prod")},
-						Users:        []SSHUser{SSHUser("localpart:*@example.com"), "root", SSHUser(AutoGroupNonRoot)},
+						Users: []SSHUser{
+							SSHUser("localpart:*@example.com"),
+							"root",
+							SSHUser(AutoGroupNonRoot),
+						},
 					},
 				},
 			},
@@ -2501,20 +2515,76 @@ func TestResolveUserDomainUsesCurrentUsers(t *testing.T) {
 		twoUsers  bool
 		want      bool
 	}{
-		{name: "current user revoked", email: "alice@removed.example", nodeUser: &types.User{ID: 1, Email: allowed}},
-		{name: "current user joined", email: allowed, nodeUser: &types.User{ID: 1, Email: "alice@removed.example"}, want: true},
-		{name: "current user unchanged", email: allowed, nodeUser: &types.User{ID: 1, Email: allowed}, want: true},
-		{name: "second matching user", email: allowed, nodeUser: &types.User{ID: 2}, twoUsers: true, want: true},
-		{name: "association without foreign key", email: allowed, nodeUser: &types.User{ID: 1}, omitKey: true, want: true},
+		{
+			name:     "current user revoked",
+			email:    "alice@removed.example",
+			nodeUser: &types.User{ID: 1, Email: allowed},
+		},
+		{
+			name:     "current user joined",
+			email:    allowed,
+			nodeUser: &types.User{ID: 1, Email: "alice@removed.example"},
+			want:     true,
+		},
+		{
+			name:     "current user unchanged",
+			email:    allowed,
+			nodeUser: &types.User{ID: 1, Email: allowed},
+			want:     true,
+		},
+		{
+			name:     "second matching user",
+			email:    allowed,
+			nodeUser: &types.User{ID: 2},
+			twoUsers: true,
+			want:     true,
+		},
+		{
+			name:     "association without foreign key",
+			email:    allowed,
+			nodeUser: &types.User{ID: 1},
+			omitKey:  true,
+			want:     true,
+		},
 		{name: "cleared email", nodeUser: &types.User{ID: 1, Email: allowed}},
-		{name: "malformed email", email: "alice.allowed.example", nodeUser: &types.User{ID: 1, Email: allowed}},
-		{name: "case folded domain", email: "alice@ALLOWED.EXAMPLE", nodeUser: &types.User{ID: 1}, want: true},
-		{name: "domain suffix", email: "alice@allowed.example.evil", nodeUser: &types.User{ID: 1, Email: allowed}},
-		{name: "domain prefix", email: "alice@notallowed.example", nodeUser: &types.User{ID: 1, Email: allowed}},
-		{name: "user missing from current list", omitUsers: true, nodeUser: &types.User{ID: 1, Email: allowed}},
-		{name: "different user ID", email: allowed, nodeUser: &types.User{ID: 2, Email: allowed}},
+		{
+			name:     "malformed email",
+			email:    "alice.allowed.example",
+			nodeUser: &types.User{ID: 1, Email: allowed},
+		},
+		{
+			name:     "case folded domain",
+			email:    "alice@ALLOWED.EXAMPLE",
+			nodeUser: &types.User{ID: 1},
+			want:     true,
+		},
+		{
+			name:     "domain suffix",
+			email:    "alice@allowed.example.evil",
+			nodeUser: &types.User{ID: 1, Email: allowed},
+		},
+		{
+			name:     "domain prefix",
+			email:    "alice@notallowed.example",
+			nodeUser: &types.User{ID: 1, Email: allowed},
+		},
+		{
+			name:      "user missing from current list",
+			omitUsers: true,
+			nodeUser:  &types.User{ID: 1, Email: allowed},
+		},
+		{
+			name:     "different user ID",
+			email:    allowed,
+			nodeUser: &types.User{ID: 2, Email: allowed},
+		},
 		{name: "unhydrated owner", email: allowed},
-		{name: "tagged node", email: allowed, nodeUser: &types.User{ID: 1, Email: allowed}, tags: []string{"tag:server"}},
+		{
+			name:     "tagged node",
+			email:    allowed,
+			nodeUser: &types.User{ID: 1, Email: allowed},
+			tags:     []string{"tag:server"},
+		},
 	}
 
 	for _, tt := range tests {
@@ -2533,9 +2603,15 @@ func TestResolveUserDomainUsesCurrentUsers(t *testing.T) {
 				userID = nil
 			}
 
-			nodes := types.Nodes{{
-				ID: 1, IPv4: ap("100.64.0.1"), UserID: userID, User: tt.nodeUser, Tags: tt.tags,
-			}}
+			nodes := types.Nodes{
+				{
+					ID:     1,
+					IPv4:   ap("100.64.0.1"),
+					UserID: userID,
+					User:   tt.nodeUser,
+					Tags:   tt.tags,
+				},
+			}
 			token := Username("user:*@allowed.example")
 			addresses, err := token.Resolve(nil, users, nodes.ViewSlice())
 			require.NoError(t, err)
@@ -3022,7 +3098,12 @@ func TestTagResolveIndexedMatchesScan(t *testing.T) {
 	v4 := func(s string) *netip.Addr { a := netip.MustParseAddr(s); return &a }
 
 	nodes := types.Nodes{
-		{ID: 1, IPv4: v4("100.64.0.1"), IPv6: v4("fd7a:115c:a1e0::1"), Tags: []string{"tag:a", "tag:b"}},
+		{
+			ID:   1,
+			IPv4: v4("100.64.0.1"),
+			IPv6: v4("fd7a:115c:a1e0::1"),
+			Tags: []string{"tag:a", "tag:b"},
+		},
 		{ID: 2, IPv4: v4("100.64.0.2"), Tags: []string{"tag:b"}},
 		{ID: 3, IPv4: v4("100.64.0.3")},
 		{ID: 4, IPv4: v4("100.64.0.4"), Tags: []string{"tag:a", "tag:a"}},
@@ -3196,7 +3277,11 @@ func TestResolveAutoApprovers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, gotAllIPRoutes, err := resolveAutoApprovers(tt.policy, users, nodes.ViewSlice())
+			got, gotAllIPRoutes, err := resolveAutoApprovers(
+				tt.policy,
+				users,
+				nodes.ViewSlice(),
+			)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("resolveAutoApprovers() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -3208,9 +3293,14 @@ func TestResolveAutoApprovers(t *testing.T) {
 
 			if tt.wantAllIPRoutes != nil {
 				if gotAllIPRoutes == nil {
-					t.Error("resolveAutoApprovers() expected non-nil allIPRoutes, got nil")
+					t.Error(
+						"resolveAutoApprovers() expected non-nil allIPRoutes, got nil",
+					)
 				} else if diff := cmp.Diff(tt.wantAllIPRoutes, gotAllIPRoutes, cmps...); diff != "" {
-					t.Errorf("resolveAutoApprovers() allIPRoutes mismatch (-want +got):\n%s", diff)
+					t.Errorf(
+						"resolveAutoApprovers() allIPRoutes mismatch (-want +got):\n%s",
+						diff,
+					)
 				}
 			} else if gotAllIPRoutes != nil {
 				t.Error("resolveAutoApprovers() expected nil allIPRoutes, got non-nil")
@@ -3266,9 +3356,15 @@ func TestSSHUsers_NormalUsers(t *testing.T) {
 			want:  []SSHUser{"ubuntu", "admin"},
 		},
 		{
-			name:  "excludes localpart entries",
-			users: SSHUsers{"ubuntu", "root", SSHUser(AutoGroupNonRoot), SSHUser("localpart:*@example.com"), "admin"},
-			want:  []SSHUser{"ubuntu", "admin"},
+			name: "excludes localpart entries",
+			users: SSHUsers{
+				"ubuntu",
+				"root",
+				SSHUser(AutoGroupNonRoot),
+				SSHUser("localpart:*@example.com"),
+				"admin",
+			},
+			want: []SSHUser{"ubuntu", "admin"},
 		},
 	}
 
@@ -3313,7 +3409,12 @@ func TestSSHUsers_ContainsRoot(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := tt.users.ContainsRoot()
-			assert.Equal(t, tt.expected, result, "ContainsRoot() should return expected result")
+			assert.Equal(
+				t,
+				tt.expected,
+				result,
+				"ContainsRoot() should return expected result",
+			)
 		})
 	}
 }
@@ -3349,7 +3450,12 @@ func TestSSHUsers_ContainsNonRoot(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := tt.users.ContainsNonRoot()
-			assert.Equal(t, tt.expected, result, "ContainsNonRoot() should return expected result")
+			assert.Equal(
+				t,
+				tt.expected,
+				result,
+				"ContainsNonRoot() should return expected result",
+			)
 		})
 	}
 }
@@ -3381,8 +3487,11 @@ func TestSSHUsers_ContainsLocalpart(t *testing.T) {
 			expected: true,
 		},
 		{
-			name:     "multiple localpart entries",
-			users:    SSHUsers{SSHUser("localpart:*@a.com"), SSHUser("localpart:*@b.com")},
+			name: "multiple localpart entries",
+			users: SSHUsers{
+				SSHUser("localpart:*@a.com"),
+				SSHUser("localpart:*@b.com"),
+			},
 			expected: true,
 		},
 	}
@@ -3390,7 +3499,12 @@ func TestSSHUsers_ContainsLocalpart(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := tt.users.ContainsLocalpart()
-			assert.Equal(t, tt.expected, result, "ContainsLocalpart() should return expected result")
+			assert.Equal(
+				t,
+				tt.expected,
+				result,
+				"ContainsLocalpart() should return expected result",
+			)
 		})
 	}
 }
@@ -3417,9 +3531,13 @@ func TestSSHUsers_LocalpartEntries(t *testing.T) {
 			want:  []SSHUser{SSHUser("localpart:*@example.com")},
 		},
 		{
-			name:  "multiple localpart entries",
-			users: SSHUsers{SSHUser("localpart:*@a.com"), "root", SSHUser("localpart:*@b.com")},
-			want:  []SSHUser{SSHUser("localpart:*@a.com"), SSHUser("localpart:*@b.com")},
+			name: "multiple localpart entries",
+			users: SSHUsers{
+				SSHUser("localpart:*@a.com"),
+				"root",
+				SSHUser("localpart:*@b.com"),
+			},
+			want: []SSHUser{SSHUser("localpart:*@a.com"), SSHUser("localpart:*@b.com")},
 		},
 	}
 
@@ -3686,7 +3804,10 @@ func TestResolveTagOwners(t *testing.T) {
 			name: "multiple-tag-owners",
 			policy: &Policy{
 				TagOwners: TagOwners{
-					Tag("tag:test"): Owners{new(Username("user1@")), new(Username("user2@"))},
+					Tag("tag:test"): Owners{
+						new(Username("user1@")),
+						new(Username("user2@")),
+					},
 				},
 			},
 			want: map[Tag]*netipx.IPSet{
@@ -3815,7 +3936,10 @@ func TestNodeCanHaveTag(t *testing.T) {
 			name: "multiple-tag-owners",
 			policy: &Policy{
 				TagOwners: TagOwners{
-					Tag("tag:test"): Owners{new(Username("user1@")), new(Username("user2@"))},
+					Tag("tag:test"): Owners{
+						new(Username("user1@")),
+						new(Username("user2@")),
+					},
 				},
 			},
 			node: nodes[1],
@@ -4956,16 +5080,66 @@ func TestSSHUserOwnedDestinations(t *testing.T) {
 	}{
 		{name: "same user", src: `"odin@"`, dst: `"odin@"`},
 		{name: "group of only that user", src: `"group:odin"`, dst: `"odin@"`},
-		{name: "autogroup:tagged and that user", src: `"autogroup:tagged", "odin@"`, dst: `"odin@"`, wantErr: `[ssh] users in dst are only allowed from the same user`},
-		{name: "group of two users", src: `"group:both"`, dst: `"odin@"`, wantErr: `[ssh] users in dst are only allowed from the same user`},
-		{name: "other user", src: `"thor@"`, dst: `"odin@"`, wantErr: `[ssh] users in dst are only allowed from the same user`},
-		{name: "autogroup:member", src: `"autogroup:member"`, dst: `"odin@"`, wantErr: `[ssh] users in dst are only allowed from the same user`},
-		{name: "only autogroup:tagged", src: `"autogroup:tagged"`, dst: `"odin@"`, wantErr: `[ssh] users in dst are only allowed from the same user`},
-		{name: "tag and that user", src: `"tag:server", "odin@"`, dst: `"odin@"`, wantErr: `[ssh] users in dst are only allowed from the same user`},
-		{name: "one of two user dsts", src: `"odin@"`, dst: `"odin@", "thor@"`, wantErr: `[ssh] users in dst are only allowed from the same user`},
-		{name: "autogroup:tagged to self", src: `"autogroup:tagged"`, dst: `"autogroup:self"`, wantErr: `[ssh] "autogroup:tagged" is not allowed in src for autogroup:self`},
-		{name: "autogroup:member and autogroup:tagged to self", src: `"autogroup:member", "autogroup:tagged"`, dst: `"autogroup:self"`, wantErr: `[ssh] "autogroup:tagged" is not allowed in src for autogroup:self`},
-		{name: "tag to self", src: `"group:odin", "tag:server"`, dst: `"autogroup:self"`, wantErr: `[ssh] "tag:server" is not allowed in src for autogroup:self`},
+		{
+			name:    "autogroup:tagged and that user",
+			src:     `"autogroup:tagged", "odin@"`,
+			dst:     `"odin@"`,
+			wantErr: `[ssh] users in dst are only allowed from the same user`,
+		},
+		{
+			name:    "group of two users",
+			src:     `"group:both"`,
+			dst:     `"odin@"`,
+			wantErr: `[ssh] users in dst are only allowed from the same user`,
+		},
+		{
+			name:    "other user",
+			src:     `"thor@"`,
+			dst:     `"odin@"`,
+			wantErr: `[ssh] users in dst are only allowed from the same user`,
+		},
+		{
+			name:    "autogroup:member",
+			src:     `"autogroup:member"`,
+			dst:     `"odin@"`,
+			wantErr: `[ssh] users in dst are only allowed from the same user`,
+		},
+		{
+			name:    "only autogroup:tagged",
+			src:     `"autogroup:tagged"`,
+			dst:     `"odin@"`,
+			wantErr: `[ssh] users in dst are only allowed from the same user`,
+		},
+		{
+			name:    "tag and that user",
+			src:     `"tag:server", "odin@"`,
+			dst:     `"odin@"`,
+			wantErr: `[ssh] users in dst are only allowed from the same user`,
+		},
+		{
+			name:    "one of two user dsts",
+			src:     `"odin@"`,
+			dst:     `"odin@", "thor@"`,
+			wantErr: `[ssh] users in dst are only allowed from the same user`,
+		},
+		{
+			name:    "autogroup:tagged to self",
+			src:     `"autogroup:tagged"`,
+			dst:     `"autogroup:self"`,
+			wantErr: `[ssh] "autogroup:tagged" is not allowed in src for autogroup:self`,
+		},
+		{
+			name:    "autogroup:member and autogroup:tagged to self",
+			src:     `"autogroup:member", "autogroup:tagged"`,
+			dst:     `"autogroup:self"`,
+			wantErr: `[ssh] "autogroup:tagged" is not allowed in src for autogroup:self`,
+		},
+		{
+			name:    "tag to self",
+			src:     `"group:odin", "tag:server"`,
+			dst:     `"autogroup:self"`,
+			wantErr: `[ssh] "tag:server" is not allowed in src for autogroup:self`,
+		},
 	}
 
 	for _, tt := range tests {
@@ -5326,8 +5500,14 @@ func TestUnmarshalGrants(t *testing.T) {
 							tp("tag:server"),
 						},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "tcp", Ports: []tailcfg.PortRange{{First: 443, Last: 443}}},
-							{Protocol: "tcp", Ports: []tailcfg.PortRange{{First: 80, Last: 80}}},
+							{
+								Protocol: "tcp",
+								Ports:    []tailcfg.PortRange{{First: 443, Last: 443}},
+							},
+							{
+								Protocol: "tcp",
+								Ports:    []tailcfg.PortRange{{First: 80, Last: 80}},
+							},
 						},
 					},
 				},
@@ -5414,7 +5594,10 @@ func TestUnmarshalGrants(t *testing.T) {
 							agp("autogroup:internet"),
 						},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "*", Ports: []tailcfg.PortRange{tailcfg.PortRangeAny}},
+							{
+								Protocol: "*",
+								Ports:    []tailcfg.PortRange{tailcfg.PortRangeAny},
+							},
 						},
 						Via: []Tag{Tag("tag:router")},
 					},
@@ -5444,7 +5627,10 @@ func TestUnmarshalGrants(t *testing.T) {
 							Wildcard,
 						},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "*", Ports: []tailcfg.PortRange{tailcfg.PortRangeAny}},
+							{
+								Protocol: "*",
+								Ports:    []tailcfg.PortRange{tailcfg.PortRangeAny},
+							},
 						},
 					},
 				},
@@ -5499,8 +5685,14 @@ func TestUnmarshalGrants(t *testing.T) {
 							hp("server1"),
 						},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "tcp", Ports: []tailcfg.PortRange{{First: 443, Last: 443}}},
-							{Protocol: "udp", Ports: []tailcfg.PortRange{{First: 53, Last: 53}}},
+							{
+								Protocol: "tcp",
+								Ports:    []tailcfg.PortRange{{First: 443, Last: 443}},
+							},
+							{
+								Protocol: "udp",
+								Ports:    []tailcfg.PortRange{{First: 53, Last: 53}},
+							},
 						},
 					},
 				},
@@ -5529,9 +5721,18 @@ func TestUnmarshalGrants(t *testing.T) {
 							Wildcard,
 						},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "tcp", Ports: []tailcfg.PortRange{{First: 8000, Last: 9000}}},
-							{Protocol: "*", Ports: []tailcfg.PortRange{{First: 80, Last: 80}}},
-							{Protocol: "*", Ports: []tailcfg.PortRange{{First: 443, Last: 443}}},
+							{
+								Protocol: "tcp",
+								Ports:    []tailcfg.PortRange{{First: 8000, Last: 9000}},
+							},
+							{
+								Protocol: "*",
+								Ports:    []tailcfg.PortRange{{First: 80, Last: 80}},
+							},
+							{
+								Protocol: "*",
+								Ports:    []tailcfg.PortRange{{First: 443, Last: 443}},
+							},
 						},
 					},
 				},
@@ -5560,7 +5761,10 @@ func TestUnmarshalGrants(t *testing.T) {
 							agp("autogroup:self"),
 						},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "*", Ports: []tailcfg.PortRange{tailcfg.PortRangeAny}},
+							{
+								Protocol: "*",
+								Ports:    []tailcfg.PortRange{tailcfg.PortRangeAny},
+							},
 						},
 					},
 				},
@@ -5592,7 +5796,10 @@ func TestUnmarshalGrants(t *testing.T) {
 							Wildcard,
 						},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "tcp", Ports: []tailcfg.PortRange{{First: 443, Last: 443}}},
+							{
+								Protocol: "tcp",
+								Ports:    []tailcfg.PortRange{{First: 443, Last: 443}},
+							},
 						},
 						App: tailcfg.PeerCapMap{
 							"tailscale.com/cap/relay": []tailcfg.RawMessage{},
@@ -5664,7 +5871,10 @@ func TestUnmarshalGrants(t *testing.T) {
 						Sources:      Aliases{},
 						Destinations: Aliases{Wildcard},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "*", Ports: []tailcfg.PortRange{tailcfg.PortRangeAny}},
+							{
+								Protocol: "*",
+								Ports:    []tailcfg.PortRange{tailcfg.PortRangeAny},
+							},
 						},
 					},
 				},
@@ -5689,7 +5899,10 @@ func TestUnmarshalGrants(t *testing.T) {
 						Sources:      Aliases{Wildcard},
 						Destinations: Aliases{},
 						InternetProtocols: []ProtocolPort{
-							{Protocol: "*", Ports: []tailcfg.PortRange{tailcfg.PortRangeAny}},
+							{
+								Protocol: "*",
+								Ports:    []tailcfg.PortRange{tailcfg.PortRangeAny},
+							},
 						},
 					},
 				},
@@ -5795,7 +6008,11 @@ func TestUnmarshalGrants(t *testing.T) {
 				requireSentences(t, []byte(tt.input), err)
 
 				if !strings.Contains(err.Error(), tt.wantErr) {
-					t.Fatalf("expected error containing %q, got %q", tt.wantErr, err.Error())
+					t.Fatalf(
+						"expected error containing %q, got %q",
+						tt.wantErr,
+						err.Error(),
+					)
 				}
 
 				return
@@ -5811,7 +6028,11 @@ func TestUnmarshalGrants(t *testing.T) {
 				t.Fatalf("unexpected validation error: %v", err)
 			}
 
-			if diff := cmp.Diff(tt.want, policy, cmpopts.IgnoreUnexported(Policy{}, Prefix{})); diff != "" {
+			if diff := cmp.Diff(
+				tt.want,
+				policy,
+				cmpopts.IgnoreUnexported(Policy{}, Prefix{}),
+			); diff != "" {
 				t.Errorf("Policy unmarshal mismatch (-want +got):\n%s", diff)
 			}
 		})
@@ -6211,7 +6432,11 @@ func TestGrantMarshalJSON(t *testing.T) {
 
 			// Compare JSON strings
 			if string(gotJSON) != wantCompact.String() {
-				t.Errorf("Grant.MarshalJSON() mismatch:\ngot:  %s\nwant: %s", string(gotJSON), wantCompact.String())
+				t.Errorf(
+					"Grant.MarshalJSON() mismatch:\ngot:  %s\nwant: %s",
+					string(gotJSON),
+					wantCompact.String(),
+				)
 			}
 
 			// Test round-trip: unmarshal and compare with original
@@ -6244,7 +6469,12 @@ func TestUnmarshalPolicyEmptyArrays(t *testing.T) {
 	}{
 		{name: "empty-object", input: "{}", aclsIsNil: true, grantsIsNil: true},
 		{name: "empty-acls", input: `{"acls": []}`, aclsIsNil: false, grantsIsNil: true},
-		{name: "empty-grants", input: `{"grants": []}`, aclsIsNil: true, grantsIsNil: false},
+		{
+			name:        "empty-grants",
+			input:       `{"grants": []}`,
+			aclsIsNil:   true,
+			grantsIsNil: false,
+		},
 	}
 
 	for _, tc := range cases {
@@ -6586,10 +6816,22 @@ func TestValidateCapabilityName(t *testing.T) {
 	}{
 		{name: "custom domain allowed", cap: "example.com/cap/foo", wantErr: nil},
 		{name: "allowlisted tailscale cap", cap: "tailscale.com/cap/drive", wantErr: nil},
-		{name: "setec secrets cap allowed", cap: "tailscale.com/cap/secrets", wantErr: nil},
+		{
+			name:    "setec secrets cap allowed",
+			cap:     "tailscale.com/cap/secrets",
+			wantErr: nil,
+		},
 		{name: "tailsql cap allowed", cap: "tailscale.com/cap/tailsql", wantErr: nil},
-		{name: "non-allowlisted tailscale cap rejected", cap: "tailscale.com/cap/nope", wantErr: ErrCapNameTailscaleDomain},
-		{name: "url scheme rejected", cap: "https://tailscale.com/cap/drive", wantErr: ErrCapNameInvalidForm},
+		{
+			name:    "non-allowlisted tailscale cap rejected",
+			cap:     "tailscale.com/cap/nope",
+			wantErr: ErrCapNameTailscaleDomain,
+		},
+		{
+			name:    "url scheme rejected",
+			cap:     "https://tailscale.com/cap/drive",
+			wantErr: ErrCapNameInvalidForm,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -6701,7 +6943,11 @@ func TestPolicyMetadataFields(t *testing.T) {
 				require.Len(t, pol.Grants, 1)
 				payload := pol.Grants[0].App["example.com/cap/web"]
 				require.Len(t, payload, 1)
-				assert.JSONEq(t, `{"#note": "kept", "domain": ["example.com"]}`, string(payload[0]))
+				assert.JSONEq(
+					t,
+					`{"#note": "kept", "domain": ["example.com"]}`,
+					string(payload[0]),
+				)
 			},
 		},
 	}
@@ -6856,8 +7102,11 @@ func TestResolveUserPrecedence(t *testing.T) {
 		{
 			name:  "address-shaped username without email owner",
 			token: Username(address),
-			users: types.Users{oidcName, {ID: 6, Name: "other", Email: "other@example.com"}},
-			want:  oidcName,
+			users: types.Users{
+				oidcName,
+				{ID: 6, Name: "other", Email: "other@example.com"},
+			},
+			want: oidcName,
 		},
 		{
 			name:  "email and username on the same user count once",
@@ -6872,9 +7121,13 @@ func TestResolveUserPrecedence(t *testing.T) {
 			wantErr: ErrMultipleUsersFound,
 		},
 		{
-			name:    "duplicate emails remain ambiguous despite a unique username",
-			token:   Username(address),
-			users:   types.Users{owner, {ID: 7, Name: "second-owner", Email: address}, oidcName},
+			name:  "duplicate emails remain ambiguous despite a unique username",
+			token: Username(address),
+			users: types.Users{
+				owner,
+				{ID: 7, Name: "second-owner", Email: address},
+				oidcName,
+			},
 			wantErr: ErrMultipleUsersFound,
 		},
 		{
@@ -6961,10 +7214,19 @@ func TestSetPolicyBareAtToken(t *testing.T) {
 			{name: "destination", src: "100.64.0.1", dst: "@:22"},
 		} {
 			t.Run(fmt.Sprintf("%s/users=%d", tt.name, count), func(t *testing.T) {
-				pm, err := NewPolicyManager([]byte(`{`+allowAll+`}`), users[:count], nodes.ViewSlice())
+				pm, err := NewPolicyManager(
+					[]byte(`{`+allowAll+`}`),
+					users[:count],
+					nodes.ViewSlice(),
+				)
 				require.NoError(t, err)
 
-				candidate := fmt.Sprintf(`{%s, "tests":[{"src":%q, "accept":[%q]}]}`, allowAll, tt.src, tt.dst)
+				candidate := fmt.Sprintf(
+					`{%s, "tests":[{"src":%q, "accept":[%q]}]}`,
+					allowAll,
+					tt.src,
+					tt.dst,
+				)
 				_, err = pm.SetPolicy([]byte(candidate))
 				require.ErrorIs(t, err, errPolicyTestsFailed)
 
@@ -6977,11 +7239,15 @@ func TestSetPolicyBareAtToken(t *testing.T) {
 }
 
 func TestParsePolicy(t *testing.T) {
-	pol, err := ParsePolicy([]byte(`{"acls":[{"action":"accept","src":["*"],"dst":["*:*"]}]}`))
+	pol, err := ParsePolicy(
+		[]byte(`{"acls":[{"action":"accept","src":["*"],"dst":["*:*"]}]}`),
+	)
 	require.NoError(t, err)
 	require.NotNil(t, pol)
 
-	_, err = ParsePolicy([]byte(`{"acls":[{"action":"accept","src":["group:missing"],"dst":["*:*"]}]}`))
+	_, err = ParsePolicy(
+		[]byte(`{"acls":[{"action":"accept","src":["group:missing"],"dst":["*:*"]}]}`),
+	)
 	require.ErrorIs(t, err, ErrGroupNotDefined)
 
 	pol, err = ParsePolicy([]byte(""))

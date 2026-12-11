@@ -77,7 +77,9 @@ func (m *mockNodeConnection) send(data *tailcfg.MapResponse) error {
 	return nil
 }
 
-func (m *mockNodeConnection) computePeerDiff(currentPeers []tailcfg.NodeID) []tailcfg.NodeID {
+func (m *mockNodeConnection) computePeerDiff(
+	currentPeers []tailcfg.NodeID,
+) []tailcfg.NodeID {
 	currentSet := make(map[tailcfg.NodeID]struct{}, len(currentPeers))
 	for _, id := range currentPeers {
 		currentSet[id] = struct{}{}
@@ -157,7 +159,11 @@ func ids(nodeIDs ...tailcfg.NodeID) []tailcfg.NodeID {
 }
 
 // expectReceive asserts that a message arrives on the channel within 100ms.
-func expectReceive(t *testing.T, ch <-chan *tailcfg.MapResponse, msg string) *tailcfg.MapResponse {
+func expectReceive(
+	t *testing.T,
+	ch <-chan *tailcfg.MapResponse,
+	msg string,
+) *tailcfg.MapResponse {
 	t.Helper()
 
 	const timeout = 100 * time.Millisecond
@@ -172,7 +178,12 @@ func expectReceive(t *testing.T, ch <-chan *tailcfg.MapResponse, msg string) *ta
 }
 
 // expectNoReceive asserts that no message arrives within timeout.
-func expectNoReceive(t *testing.T, ch <-chan *tailcfg.MapResponse, timeout time.Duration, msg string) {
+func expectNoReceive(
+	t *testing.T,
+	ch <-chan *tailcfg.MapResponse,
+	timeout time.Duration,
+	msg string,
+) {
 	t.Helper()
 
 	select {
@@ -322,7 +333,11 @@ func TestConnectionEntry_WaitsForDrainingConsumer(t *testing.T) {
 
 		// Join the drainer first: fake time stops once the test body returns.
 		<-drained
-		require.NoError(t, err, "space freed within the send window must not cost another batch tick")
+		require.NoError(
+			t,
+			err,
+			"space freed within the send window must not cost another batch tick",
+		)
 		require.Same(t, data, expectReceive(t, ch, "send must use the freed slot"))
 	})
 }
@@ -356,7 +371,12 @@ func TestBatcherRetryUsesCurrentPolicyAfterReconnect(t *testing.T) {
 	require.True(t, ok)
 	b.AddWork(change.PolicyOnly())
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
 
 	_, err = testData.State.SetPolicy([]byte(`{"acls":[],"ssh":[]}`))
 	require.NoError(t, err)
@@ -369,15 +389,28 @@ func TestBatcherRetryUsesCurrentPolicyAfterReconnect(t *testing.T) {
 	require.True(t, b.RemoveNode(id, slow))
 
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
 	require.NotEmpty(t, fresh, "the blocked change must be retried")
 
 	for len(fresh) > 0 {
 		resp := <-fresh
-		require.Empty(t, resp.PacketFilters["base"], "retry must never restore revoked packet access")
+		require.Empty(
+			t,
+			resp.PacketFilters["base"],
+			"retry must never restore revoked packet access",
+		)
 
 		if resp.SSHPolicy != nil {
-			require.Empty(t, resp.SSHPolicy.Rules, "retry must never restore revoked SSH access")
+			require.Empty(
+				t,
+				resp.SSHPolicy.Rules,
+				"retry must never restore revoked SSH access",
+			)
 		}
 	}
 
@@ -410,7 +443,12 @@ func TestBatcherUnreadyRetryRegeneratesRemovals(t *testing.T) {
 	require.NoError(t, err)
 	b.AddWork(change.FullUpdate())
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
 	require.Empty(t, ch, "broadcast must wait for initial delivery")
 
 	// Finish the initial delivery after the worker saw empty sent-peer tracking.
@@ -422,8 +460,17 @@ func TestBatcherUnreadyRetryRegeneratesRemovals(t *testing.T) {
 	nc.workMu.Unlock()
 	require.Same(t, initial, expectReceive(t, ch, "initial delivery"))
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
-	require.Equal(t, []tailcfg.NodeID{peerID}, expectReceive(t, ch, "regenerated removal").PeersRemoved)
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
+	require.Equal(
+		t,
+		[]tailcfg.NodeID{peerID},
+		expectReceive(t, ch, "regenerated removal").PeersRemoved,
+	)
 	require.Zero(t, b.workErrors.Load())
 }
 
@@ -444,7 +491,12 @@ func TestPendingBacklogCollapsesToCurrentState(t *testing.T) {
 	b.nodes.Store(id, nc)
 
 	for i := range 3 {
-		nc.appendPending(change.PingNode(id, &tailcfg.PingRequest{URL: fmt.Sprintf("https://ping/%d", i)}))
+		nc.appendPending(
+			change.PingNode(
+				id,
+				&tailcfg.PingRequest{URL: fmt.Sprintf("https://ping/%d", i)},
+			),
+		)
 	}
 
 	for range 2000 {
@@ -452,23 +504,43 @@ func TestPendingBacklogCollapsesToCurrentState(t *testing.T) {
 	}
 
 	pending := nc.drainPending()
-	require.LessOrEqual(t, len(pending), 256, "state backlog must collapse while preserving pings")
+	require.LessOrEqual(
+		t,
+		len(pending),
+		256,
+		"state backlog must collapse while preserving pings",
+	)
 	require.True(t, pending[0].IsFull(), "the cap must collapse the backlog by itself")
 
 	// A retry must also collapse against a newer full update and keep older pings first.
-	nc.collapsePendingToFull([]change.Change{change.PingNode(id, &tailcfg.PingRequest{URL: "https://new"})})
+	nc.collapsePendingToFull(
+		[]change.Change{change.PingNode(id, &tailcfg.PingRequest{URL: "https://new"})},
+	)
 	nc.prependPending(pending...)
 	pending = nc.drainPending()
 	require.Len(t, pending, 5)
 	require.True(t, pending[0].IsFull())
 	nc.prependPending(pending...)
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
-	require.Equal(t, []tailcfg.NodeID{999}, expectReceive(t, ch, "full must retain needed removals").PeersRemoved)
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
+	require.Equal(
+		t,
+		[]tailcfg.NodeID{999},
+		expectReceive(t, ch, "full must retain needed removals").PeersRemoved,
+	)
 	require.NotNil(t, expectReceive(t, ch, "collapsed state must be a full map").Node)
 
 	for _, url := range []string{"https://ping/0", "https://ping/1", "https://ping/2", "https://new"} {
-		require.Equal(t, url, expectReceive(t, ch, "pings must survive in order").PingRequest.URL)
+		require.Equal(
+			t,
+			url,
+			expectReceive(t, ch, "pings must survive in order").PingRequest.URL,
+		)
 	}
 
 	require.Empty(t, ch)
@@ -508,7 +580,12 @@ func TestBatcherSlowConsumerRetriesInOrder(t *testing.T) {
 	b.AddWork(removal)
 
 	for i := range 8 {
-		b.AddWork(change.PingNode(id, &tailcfg.PingRequest{URL: fmt.Sprintf("https://ping/%d", i)}))
+		b.AddWork(
+			change.PingNode(
+				id,
+				&tailcfg.PingRequest{URL: fmt.Sprintf("https://ping/%d", i)},
+			),
+		)
 	}
 
 	b.AddWork(change.PingNode(otherID, &tailcfg.PingRequest{URL: "https://other"}))
@@ -516,19 +593,37 @@ func TestBatcherSlowConsumerRetriesInOrder(t *testing.T) {
 
 	// Requeuing at the first blocked change costs one send window; waiting on
 	// each of the nine changes would take nine.
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() && !other.inFlight.Load() },
-		250*time.Millisecond, time.Millisecond)
-	require.Equal(t, 2, nc.getActiveConnectionCount(), "a full queue is not a dead session")
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() && !other.inFlight.Load() },
+		250*time.Millisecond,
+		time.Millisecond,
+	)
+	require.Equal(
+		t,
+		2,
+		nc.getActiveConnectionCount(),
+		"a full queue is not a dead session",
+	)
 	_, tracked := nc.lastSentPeers.Load(999)
 	require.True(t, tracked, "partial delivery must not commit shared peer tracking")
-	require.Equal(t, "https://other", expectReceive(t, otherCh, "other node must progress").PingRequest.URL)
+	require.Equal(
+		t,
+		"https://other",
+		expectReceive(t, otherCh, "other node must progress").PingRequest.URL,
+	)
 	<-slow
 
 	for i := range 9 {
 		// Drain slower than the old send timeout, including between retries.
 		<-time.After(70 * time.Millisecond)
 		b.processBatchedChanges()
-		require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
+		require.Eventually(
+			t,
+			func() bool { return !nc.inFlight.Load() },
+			time.Second,
+			time.Millisecond,
+		)
 		require.Equal(t, 2, nc.getActiveConnectionCount())
 
 		resp := expectReceive(t, slow, "every queued change must reach the slow session")
@@ -580,7 +675,12 @@ func TestBatcherStalledConsumerEvicted(t *testing.T) {
 		t.Fatal("a session that never drains must be stopped")
 	}
 
-	require.Eventually(t, func() bool { return nc.getActiveConnectionCount() == 0 }, time.Second, time.Millisecond)
+	require.Eventually(
+		t,
+		func() bool { return nc.getActiveConnectionCount() == 0 },
+		time.Second,
+		time.Millisecond,
+	)
 }
 
 func TestBatcherCloseWithBlockedConsumers(t *testing.T) {
@@ -598,7 +698,15 @@ func TestBatcherCloseWithBlockedConsumers(t *testing.T) {
 
 	for range 20 {
 		ch := make(chan *tailcfg.MapResponse, 1)
-		require.NoError(t, b.AddNode(id, ch, tailcfg.CurrentCapabilityVersion, func() { stopped.Add(1) }))
+		require.NoError(
+			t,
+			b.AddNode(
+				id,
+				ch,
+				tailcfg.CurrentCapabilityVersion,
+				func() { stopped.Add(1) },
+			),
+		)
 	}
 
 	nc, ok := b.nodes.Load(id)
@@ -608,8 +716,12 @@ func TestBatcherCloseWithBlockedConsumers(t *testing.T) {
 
 	b.AddWork(change.PingNode(id, &tailcfg.PingRequest{URL: "https://ping"}))
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return first.blockedSince.Load() != nil && nc.inFlight.Load() },
-		time.Second, time.Millisecond)
+	require.Eventually(
+		t,
+		func() bool { return first.blockedSince.Load() != nil && nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
 
 	done := make(chan struct{})
 
@@ -644,7 +756,10 @@ func TestBatcherAlternatingDrainsRevokePolicy(t *testing.T) {
 	}
 	for _, ch := range channels {
 		require.NoError(t, b.AddNode(id, ch, tailcfg.CurrentCapabilityVersion, nil))
-		require.NotEmpty(t, expectReceive(t, ch, "permissive initial map").PacketFilters["base"])
+		require.NotEmpty(
+			t,
+			expectReceive(t, ch, "permissive initial map").PacketFilters["base"],
+		)
 
 		ch <- testMapResponse()
 	}
@@ -655,7 +770,10 @@ func TestBatcherAlternatingDrainsRevokePolicy(t *testing.T) {
 	older := nc.connections[0]
 	_, err := testData.State.SetPolicy([]byte(`{"acls":[]}`))
 	require.NoError(t, err)
-	b.AddWork(change.PingNode(id, &tailcfg.PingRequest{URL: "https://ping"}), change.PolicyOnly())
+	b.AddWork(
+		change.PingNode(id, &tailcfg.PingRequest{URL: "https://ping"}),
+		change.PolicyOnly(),
+	)
 
 	revoked := [2]bool{}
 
@@ -664,7 +782,11 @@ func TestBatcherAlternatingDrainsRevokePolicy(t *testing.T) {
 		select {
 		case resp := <-channels[side]:
 			if resp.PacketFilters != nil {
-				require.Empty(t, resp.PacketFilters["base"], "revocation must deny access")
+				require.Empty(
+					t,
+					resp.PacketFilters["base"],
+					"revocation must deny access",
+				)
 
 				revoked[side] = true
 			}
@@ -672,21 +794,36 @@ func TestBatcherAlternatingDrainsRevokePolicy(t *testing.T) {
 		}
 
 		b.processBatchedChanges()
-		require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
+		require.Eventually(
+			t,
+			func() bool { return !nc.inFlight.Load() },
+			time.Second,
+			time.Millisecond,
+		)
 
 		if (revoked[0] || older.closed.Load()) && revoked[1] {
 			break
 		}
 	}
 
-	require.True(t, revoked[0] || older.closed.Load(), "older stream must be revoked or evicted")
-	require.True(t, revoked[1], "alternating progress must not strand revocation behind the ping")
+	require.True(
+		t,
+		revoked[0] || older.closed.Load(),
+		"older stream must be revoked or evicted",
+	)
+	require.True(
+		t,
+		revoked[1],
+		"alternating progress must not strand revocation behind the ping",
+	)
 	require.Zero(t, b.workErrors.Load())
 }
 
 func TestPendingFullAbsorbsRetriedPingPrefix(t *testing.T) {
 	nc := newMultiChannelNodeConn(1, nil)
-	nc.collapsePendingToFull([]change.Change{change.PingNode(1, &tailcfg.PingRequest{URL: "https://new"})})
+	nc.collapsePendingToFull(
+		[]change.Change{change.PingNode(1, &tailcfg.PingRequest{URL: "https://new"})},
+	)
 	nc.prependPending(change.PingNode(1, &tailcfg.PingRequest{URL: "https://old"}))
 	nc.appendPending(change.NodeOnline(2))
 
@@ -887,11 +1024,17 @@ func TestAddToBatch_NodeRemovedStopsSession(t *testing.T) {
 	select {
 	case <-stopped:
 	default:
-		t.Fatal("deleting a node must stop its map session, otherwise the long poll is orphaned")
+		t.Fatal(
+			"deleting a node must stop its map session, otherwise the long poll is orphaned",
+		)
 	}
 
 	_, stillTracked := lb.b.nodes.Load(1)
-	assert.False(t, stillTracked, "deleted node should no longer be tracked by the batcher")
+	assert.False(
+		t,
+		stillTracked,
+		"deleted node should no longer be tracked by the batcher",
+	)
 	assert.Equal(t, int64(0), lb.b.totalNodes.Load())
 }
 
@@ -917,7 +1060,11 @@ func TestAddToBatch_PeersRemovedKeepsSession(t *testing.T) {
 	}
 
 	_, stillTracked := lb.b.nodes.Load(1)
-	assert.True(t, stillTracked, "a visible peer removal must remain tracked by the batcher")
+	assert.True(
+		t,
+		stillTracked,
+		"a visible peer removal must remain tracked by the batcher",
+	)
 	assert.Equal(t, int64(1), lb.b.totalNodes.Load())
 }
 
@@ -1333,7 +1480,8 @@ func TestConnectionEntry_ConcurrentSendAndClose(t *testing.T) {
 	// Close midway through
 
 	wg.Go(func() {
-		time.Sleep(1 * time.Millisecond) //nolint:forbidigo // concurrency test coordination
+		//nolint:forbidigo // concurrency test coordination
+		time.Sleep(1 * time.Millisecond)
 		entry.closed.Store(true)
 	})
 
@@ -1616,8 +1764,11 @@ func TestIsConnected_FalseAfterAddNodeFailure(t *testing.T) {
 	require.Error(t, err, "AddNode should fail with nil mapper")
 
 	// After failure, the node should NOT be reported as connected.
-	assert.False(t, b.IsConnected(id),
-		"IsConnected should return false after AddNode failure with no remaining connections")
+	assert.False(
+		t,
+		b.IsConnected(id),
+		"IsConnected should return false after AddNode failure with no remaining connections",
+	)
 }
 
 // TestRemoveConnectionAtIndex_NilsTrailingSlot is a regression guard for M7.
@@ -1630,7 +1781,11 @@ func TestRemoveConnectionAtIndex_NilsTrailingSlot(t *testing.T) {
 	// Manually add three entries under the lock.
 	entries := make([]*connectionEntry, 3)
 	for i := range entries {
-		entries[i] = &connectionEntry{done: make(chan struct{}), id: fmt.Sprintf("conn-%d", i), c: make(chan<- *tailcfg.MapResponse)}
+		entries[i] = &connectionEntry{
+			done: make(chan struct{}),
+			id:   fmt.Sprintf("conn-%d", i),
+			c:    make(chan<- *tailcfg.MapResponse),
+		}
 	}
 
 	mc.mutex.Lock()
@@ -1727,7 +1882,12 @@ func TestMultiChannelSend_SSHPolicyOnlyWhenChanged(t *testing.T) {
 			require.NoError(t, mc.send(data))
 
 			got := expectReceive(t, ch, "connection should receive the response")
-			assert.Equal(t, data.PacketFilters, got.PacketFilters, "other fields must be kept")
+			assert.Equal(
+				t,
+				data.PacketFilters,
+				got.PacketFilters,
+				"other fields must be kept",
+			)
 
 			if tt.wantSent {
 				assert.Same(t, tt.next, got.SSHPolicy)
@@ -1735,8 +1895,18 @@ func TestMultiChannelSend_SSHPolicyOnlyWhenChanged(t *testing.T) {
 				assert.Nil(t, got.SSHPolicy)
 			}
 
-			assert.Same(t, tt.next, entry.lastSSHPolicy.Load(), "latest copy must be stored")
-			assert.Same(t, tt.next, data.SSHPolicy, "shared response must not be modified")
+			assert.Same(
+				t,
+				tt.next,
+				entry.lastSSHPolicy.Load(),
+				"latest copy must be stored",
+			)
+			assert.Same(
+				t,
+				tt.next,
+				data.SSHPolicy,
+				"shared response must not be modified",
+			)
 		})
 	}
 }
@@ -1764,7 +1934,12 @@ func TestMultiChannelSend_SSHPolicyPerConnection(t *testing.T) {
 	require.NoError(t, mc.send(data))
 
 	assert.Nil(t, expectReceive(t, chA, "a").SSHPolicy, "a already holds this policy")
-	assert.Same(t, data.SSHPolicy, expectReceive(t, chB, "b").SSHPolicy, "b holds an older policy")
+	assert.Same(
+		t,
+		data.SSHPolicy,
+		expectReceive(t, chB, "b").SSHPolicy,
+		"b holds an older policy",
+	)
 }
 
 func TestPartialPeerAdditionThenRevocation(t *testing.T) {
@@ -1791,11 +1966,18 @@ func TestPartialPeerAdditionThenRevocation(t *testing.T) {
 	slow <- testMapResponse()
 
 	nc, _ := b.nodes.Load(id)
-	_, err = td.State.SetPolicy([]byte(`{"acls":[{"action":"accept","src":["*"],"dst":["*:*"]}]}`))
+	_, err = td.State.SetPolicy(
+		[]byte(`{"acls":[{"action":"accept","src":["*"],"dst":["*:*"]}]}`),
+	)
 	require.NoError(t, err)
 	b.AddWork(change.PolicyChange())
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
 	accepted := expectReceive(t, fast, "partial addition")
 	require.Len(t, accepted.PeersChanged, 1)
 	peer := accepted.PeersChanged[0].ID
@@ -1807,8 +1989,21 @@ func TestPartialPeerAdditionThenRevocation(t *testing.T) {
 	<-slow
 	b.AddWork(change.FullUpdate())
 	b.processBatchedChanges()
-	require.Eventually(t, func() bool { return !nc.inFlight.Load() }, time.Second, time.Millisecond)
-	require.Equal(t, []tailcfg.NodeID{peer}, expectReceive(t, fast, "revocation must remove partially delivered peer").PeersRemoved)
+	require.Eventually(
+		t,
+		func() bool { return !nc.inFlight.Load() },
+		time.Second,
+		time.Millisecond,
+	)
+	require.Equal(
+		t,
+		[]tailcfg.NodeID{peer},
+		expectReceive(
+			t,
+			fast,
+			"revocation must remove partially delivered peer",
+		).PeersRemoved,
+	)
 }
 
 // TestSendSkipsResponseLeftEmptyByStripping: a stream that holds this Node and
@@ -1843,10 +2038,24 @@ func TestEmptyMapResponse(t *testing.T) {
 		{"control_time_only", tailcfg.MapResponse{ControlTime: &now}, true},
 		{"self", tailcfg.MapResponse{Node: &tailcfg.Node{}}, false},
 		{"peers_changed", tailcfg.MapResponse{PeersChanged: []*tailcfg.Node{{}}}, false},
-		{"empty_slice_counts", tailcfg.MapResponse{PeersChanged: []*tailcfg.Node{}}, false},
+		{
+			"empty_slice_counts",
+			tailcfg.MapResponse{PeersChanged: []*tailcfg.Node{}},
+			false,
+		},
 		{"peers_removed", tailcfg.MapResponse{PeersRemoved: ids(1)}, false},
-		{"patch", tailcfg.MapResponse{PeersChangedPatch: []*tailcfg.PeerChange{{}}}, false},
-		{"packet_filters", tailcfg.MapResponse{PacketFilters: map[string][]tailcfg.FilterRule{"base": nil}}, false},
+		{
+			"patch",
+			tailcfg.MapResponse{PeersChangedPatch: []*tailcfg.PeerChange{{}}},
+			false,
+		},
+		{
+			"packet_filters",
+			tailcfg.MapResponse{
+				PacketFilters: map[string][]tailcfg.FilterRule{"base": nil},
+			},
+			false,
+		},
 		{"ping", tailcfg.MapResponse{PingRequest: &tailcfg.PingRequest{}}, false},
 		{"keepalive", tailcfg.MapResponse{KeepAlive: true}, false},
 		{"debug", tailcfg.MapResponse{Debug: &tailcfg.Debug{}}, false},

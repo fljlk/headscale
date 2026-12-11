@@ -11,7 +11,10 @@ import (
 
 func TestResolveSecret(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "s"), []byte("  from-file\n"), 0o600))
+	require.NoError(
+		t,
+		os.WriteFile(filepath.Join(dir, "s"), []byte("  from-file\n"), 0o600),
+	)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "empty"), []byte(" \n"), 0o600))
 	t.Setenv("SECRET_DIR", dir)
 
@@ -23,10 +26,26 @@ func TestResolveSecret(t *testing.T) {
 	}{
 		{name: "literal", value: "hunter2", want: "hunter2"},
 		{name: "empty", value: "", want: ""},
-		{name: "file is read and trimmed", value: "file:" + filepath.Join(dir, "s"), want: "from-file"},
-		{name: "env in path is expanded", value: "file:${SECRET_DIR}/s", want: "from-file"},
-		{name: "missing file names the key", value: "file:" + filepath.Join(dir, "missing"), wantErr: "no such file or directory"},
-		{name: "empty file", value: "file:" + filepath.Join(dir, "empty"), wantErr: "is empty"},
+		{
+			name:  "file is read and trimmed",
+			value: "file:" + filepath.Join(dir, "s"),
+			want:  "from-file",
+		},
+		{
+			name:  "env in path is expanded",
+			value: "file:${SECRET_DIR}/s",
+			want:  "from-file",
+		},
+		{
+			name:    "missing file names the key",
+			value:   "file:" + filepath.Join(dir, "missing"),
+			wantErr: "no such file or directory",
+		},
+		{
+			name:    "empty file",
+			value:   "file:" + filepath.Join(dir, "empty"),
+			wantErr: "is empty",
+		},
 	}
 
 	for _, tt := range tests {

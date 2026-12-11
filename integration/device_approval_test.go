@@ -36,7 +36,9 @@ func TestDeviceApprovalAuthKey(t *testing.T) {
 		hsic.WithTestName("approval-authkey"),
 		hsic.WithConfigEnv(approvalOn),
 		// The relay refuses the device while it waits; it must still come up.
-		hsic.WithConfigEnv(map[string]string{"HEADSCALE_DERP_SERVER_VERIFY_CLIENTS": "true"}),
+		hsic.WithConfigEnv(
+			map[string]string{"HEADSCALE_DERP_SERVER_VERIFY_CLIENTS": "true"},
+		),
 	)
 	require.NoError(t, err)
 

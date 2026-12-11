@@ -130,7 +130,12 @@ func higher(a, b string) string {
 }
 
 // bumpBuilders raises each pin to want, and reports what moved.
-func bumpBuilders(ctx context.Context, r *repo, pins []goPin, want string) ([]string, error) {
+func bumpBuilders(
+	ctx context.Context,
+	r *repo,
+	pins []goPin,
+	want string,
+) ([]string, error) {
 	var moved []string
 
 	for _, pin := range pins {
@@ -161,7 +166,10 @@ func bumpBuilders(ctx context.Context, r *repo, pins []goPin, want string) ([]st
 			return nil, err
 		}
 
-		moved = append(moved, fmt.Sprintf("%s golang %s -> %s (%s)", pin.File, have, want, pin.Why))
+		moved = append(
+			moved,
+			fmt.Sprintf("%s golang %s -> %s (%s)", pin.File, have, want, pin.Why),
+		)
 	}
 
 	return moved, nil

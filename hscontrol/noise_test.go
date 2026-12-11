@@ -75,7 +75,9 @@ func TestNoiseRouter_DoesNotExposeAdministrativeEndpoints(t *testing.T) {
 
 			serverKey := key.NewMachine()
 			app := &Headscale{
-				cfg:             &types.Config{MetricsAddr: types.ListenAddr(metricsAddr)},
+				cfg: &types.Config{
+					MetricsAddr: types.ListenAddr(metricsAddr),
+				},
 				noisePrivateKey: &serverKey,
 			}
 			server := httptest.NewServer(http.HandlerFunc(app.NoiseUpgradeHandler))
@@ -99,7 +101,13 @@ func TestNoiseRouter_DoesNotExposeAdministrativeEndpoints(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 
-			resp, err := client.DoWithBody(ctx, http.MethodGet, "/machine/whoami", key.NodePublic{}, nil)
+			resp, err := client.DoWithBody(
+				ctx,
+				http.MethodGet,
+				"/machine/whoami",
+				key.NodePublic{},
+				nil,
+			)
 			require.NoError(t, err)
 			assert.Equal(t, http.StatusNotImplemented, resp.StatusCode,
 				"the Noise protocol router must remain reachable before registration")
@@ -117,7 +125,13 @@ func TestNoiseRouter_DoesNotExposeAdministrativeEndpoints(t *testing.T) {
 			for _, path := range paths {
 				for _, method := range []string{http.MethodGet, http.MethodHead} {
 					t.Run(method+" "+path, func(t *testing.T) {
-						resp, err := client.DoWithBody(ctx, method, path, key.NodePublic{}, nil)
+						resp, err := client.DoWithBody(
+							ctx,
+							method,
+							path,
+							key.NodePublic{},
+							nil,
+						)
 						require.NoError(t, err)
 
 						defer resp.Body.Close()
@@ -206,7 +220,12 @@ func TestNoiseBodyLimit_MapEndpoint(t *testing.T) {
 		payload, err := json.Marshal(mapReq)
 		require.NoError(t, err)
 
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/map", bytes.NewReader(payload))
+		req := httptest.NewRequestWithContext(
+			context.Background(),
+			http.MethodPost,
+			"/machine/map",
+			bytes.NewReader(payload),
+		)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 
@@ -225,7 +244,12 @@ func TestNoiseBodyLimit_MapEndpoint(t *testing.T) {
 		router := newNoiseRouterWithBodyLimit(&body, &readErr)
 
 		oversized := bytes.Repeat([]byte("x"), int(noiseBodyLimit)+1)
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/map", bytes.NewReader(oversized))
+		req := httptest.NewRequestWithContext(
+			context.Background(),
+			http.MethodPost,
+			"/machine/map",
+			bytes.NewReader(oversized),
+		)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 
@@ -251,7 +275,12 @@ func TestNoiseBodyLimit_RegisterEndpoint(t *testing.T) {
 		payload, err := json.Marshal(regReq)
 		require.NoError(t, err)
 
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/register", bytes.NewReader(payload))
+		req := httptest.NewRequestWithContext(
+			context.Background(),
+			http.MethodPost,
+			"/machine/register",
+			bytes.NewReader(payload),
+		)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 
@@ -270,7 +299,12 @@ func TestNoiseBodyLimit_RegisterEndpoint(t *testing.T) {
 		router := newNoiseRouterWithBodyLimit(&body, &readErr)
 
 		oversized := bytes.Repeat([]byte("x"), int(noiseBodyLimit)+1)
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/register", bytes.NewReader(oversized))
+		req := httptest.NewRequestWithContext(
+			context.Background(),
+			http.MethodPost,
+			"/machine/register",
+			bytes.NewReader(oversized),
+		)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 
@@ -290,7 +324,12 @@ func TestNoiseBodyLimit_AtExactLimit(t *testing.T) {
 	router := newNoiseRouterWithBodyLimit(&body, &readErr)
 
 	payload := bytes.Repeat([]byte("a"), int(noiseBodyLimit))
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/map", bytes.NewReader(payload))
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/machine/map",
+		bytes.NewReader(payload),
+	)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 
@@ -308,7 +347,12 @@ func TestPollNetMapHandler_OversizedBody(t *testing.T) {
 	ns := &noiseServer{}
 
 	oversized := bytes.Repeat([]byte("x"), int(noiseBodyLimit)+1)
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/map", bytes.NewReader(oversized))
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/machine/map",
+		bytes.NewReader(oversized),
+	)
 	rec := httptest.NewRecorder()
 	req.Body = http.MaxBytesReader(rec, req.Body, noiseBodyLimit)
 
@@ -422,7 +466,11 @@ func TestPollNetMapHandler_LastControlAddress(t *testing.T) {
 
 	api := registerAPIV2(t, app)
 	attrs := getDevicePostureAttributes(t, api, view.StringID())
-	assert.Equal(t, map[string]any{"type": "IpAddr", "value": wantUnchanged.String()}, attrs.Attributes["ip:publicAddress"])
+	assert.Equal(
+		t,
+		map[string]any{"type": "IpAddr", "value": wantUnchanged.String()},
+		attrs.Attributes["ip:publicAddress"],
+	)
 	encodedAttrs, err := json.Marshal(attrs)
 	require.NoError(t, err)
 	assert.NotContains(t, string(encodedAttrs), "198.51.100.77",
@@ -438,7 +486,12 @@ func TestRegistrationHandler_OversizedBody(t *testing.T) {
 	ns := &noiseServer{}
 
 	oversized := bytes.Repeat([]byte("x"), int(noiseBodyLimit)+1)
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/register", bytes.NewReader(oversized))
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/machine/register",
+		bytes.NewReader(oversized),
+	)
 	rec := httptest.NewRecorder()
 	req.Body = http.MaxBytesReader(rec, req.Body, noiseBodyLimit)
 
@@ -459,7 +512,12 @@ func serveRegister(t *testing.T, ns *noiseServer, body any) *httptest.ResponseRe
 	payload, err := json.Marshal(body)
 	require.NoError(t, err)
 
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/register", bytes.NewReader(payload))
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/machine/register",
+		bytes.NewReader(payload),
+	)
 	rec := httptest.NewRecorder()
 
 	require.NotPanics(t, func() {
@@ -475,7 +533,10 @@ func TestRegistrationHandler_AdmissionRetry(t *testing.T) {
 	})
 	defer func() { require.NoError(t, app.state.Close()) }()
 
-	require.NoError(t, app.state.SetAuthCacheEntry(types.MustAuthID(), types.NewAuthRequest()))
+	require.NoError(
+		t,
+		app.state.SetAuthCacheEntry(types.MustAuthID(), types.NewAuthRequest()),
+	)
 
 	ns := &noiseServer{headscale: app, machineKey: key.NewMachine().Public()}
 	rec := serveRegister(t, ns, tailcfg.RegisterRequest{
@@ -496,8 +557,15 @@ func TestRegistrationHandler_RegistrationPayloadLimit(t *testing.T) {
 	app := createTestApp(t)
 	defer func() { require.NoError(t, app.state.Close()) }()
 
-	hostinfo := &tailcfg.Hostinfo{Hostname: "node", OS: strings.Repeat("x", types.MaxHostinfoSize-128)}
-	require.NoError(t, types.ValidateHostinfo(hostinfo), "the full registration must reach cache admission")
+	hostinfo := &tailcfg.Hostinfo{
+		Hostname: "node",
+		OS:       strings.Repeat("x", types.MaxHostinfoSize-128),
+	}
+	require.NoError(
+		t,
+		types.ValidateHostinfo(hostinfo),
+		"the full registration must reach cache admission",
+	)
 
 	ns := &noiseServer{headscale: app, machineKey: key.NewMachine().Public()}
 	rec := serveRegister(t, ns, tailcfg.RegisterRequest{
@@ -505,7 +573,12 @@ func TestRegistrationHandler_RegistrationPayloadLimit(t *testing.T) {
 		NodeKey:  key.NewNode().Public(),
 		Hostinfo: hostinfo,
 	})
-	require.Equal(t, http.StatusOK, rec.Code, "controlclient only surfaces RegisterResponse.Error with HTTP 200")
+	require.Equal(
+		t,
+		http.StatusOK,
+		rec.Code,
+		"controlclient only surfaces RegisterResponse.Error with HTTP 200",
+	)
 	require.Empty(t, rec.Header().Get("Retry-After"))
 
 	var response tailcfg.RegisterResponse
@@ -514,7 +587,11 @@ func TestRegistrationHandler_RegistrationPayloadLimit(t *testing.T) {
 	require.Contains(t, response.Error, strconv.Itoa(types.MaxRegistrationPayloadBytes))
 	require.Empty(t, response.AuthURL)
 	require.False(t, response.MachineAuthorized)
-	require.Zero(t, app.state.DebugRegistrationCache()["current_len"], "oversized registrations must not enter the auth cache")
+	require.Zero(
+		t,
+		app.state.DebugRegistrationCache()["current_len"],
+		"oversized registrations must not enter the auth cache",
+	)
 }
 
 func TestSSHActionFollowUp_ReleasesConsumedSession(t *testing.T) {
@@ -609,7 +686,12 @@ func TestRegistrationHandler_BelowFloorLeavesNoStateChange(t *testing.T) {
 	t.Run("decode_error_at_floor", func(t *testing.T) {
 		t.Parallel()
 
-		body := json.RawMessage(fmt.Sprintf(`{"Version":%d,"NodeKey":1}`, capver.MinSupportedCapabilityVersion))
+		body := json.RawMessage(
+			fmt.Sprintf(
+				`{"Version":%d,"NodeKey":1}`,
+				capver.MinSupportedCapabilityVersion,
+			),
+		)
 
 		ns := &noiseServer{machineKey: key.NewMachine().Public()}
 		rec := serveRegister(t, ns, body)
@@ -624,7 +706,10 @@ func TestRegistrationHandler_BelowFloorLeavesNoStateChange(t *testing.T) {
 		t.Parallel()
 
 		// Positive control: exactly the floor registers, pinning the >= boundary.
-		cases := append(slices.Clone(belowFloor), versionCase{"floor", capver.MinSupportedCapabilityVersion})
+		cases := append(
+			slices.Clone(belowFloor),
+			versionCase{"floor", capver.MinSupportedCapabilityVersion},
+		)
 
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -633,7 +718,13 @@ func TestRegistrationHandler_BelowFloorLeavesNoStateChange(t *testing.T) {
 				app := createTestApp(t)
 				user := app.state.CreateUserForTest("floor-authkey-user")
 
-				pak, err := app.state.CreatePreAuthKey(user.TypedID(), false, false, nil, nil)
+				pak, err := app.state.CreatePreAuthKey(
+					user.TypedID(),
+					false,
+					false,
+					nil,
+					nil,
+				)
 				require.NoError(t, err)
 
 				ns := &noiseServer{headscale: app, machineKey: key.NewMachine().Public()}
@@ -649,8 +740,17 @@ func TestRegistrationHandler_BelowFloorLeavesNoStateChange(t *testing.T) {
 
 				if tc.version < capver.MinSupportedCapabilityVersion {
 					requireBelowFloorRejected(t, rec)
-					assert.Equal(t, 0, app.state.ListNodes().Len(), "rejected request must not register a node")
-					assert.False(t, stored.Used, "rejected request must not consume the key")
+					assert.Equal(
+						t,
+						0,
+						app.state.ListNodes().Len(),
+						"rejected request must not register a node",
+					)
+					assert.False(
+						t,
+						stored.Used,
+						"rejected request must not consume the key",
+					)
 
 					return
 				}
@@ -682,7 +782,13 @@ func TestRegistrationHandler_BelowFloorLeavesNoStateChange(t *testing.T) {
 				app := createTestApp(t)
 				user := app.state.CreateUserForTest("floor-logout-user")
 
-				pak, err := app.state.CreatePreAuthKey(user.TypedID(), false, tc.ephemeral, nil, nil)
+				pak, err := app.state.CreatePreAuthKey(
+					user.TypedID(),
+					false,
+					tc.ephemeral,
+					nil,
+					nil,
+				)
 				require.NoError(t, err)
 
 				machineKey := key.NewMachine().Public()
@@ -710,7 +816,11 @@ func TestRegistrationHandler_BelowFloorLeavesNoStateChange(t *testing.T) {
 
 				after, ok := app.state.GetNodeByNodeKey(nodeKey)
 				require.True(t, ok, "rejected logout must not delete the node")
-				assert.False(t, after.IsExpired(), "rejected logout must not expire the node")
+				assert.False(
+					t,
+					after.IsExpired(),
+					"rejected logout must not expire the node",
+				)
 			})
 		}
 	})
@@ -726,9 +836,12 @@ func TestSSHActionRoute_OldPathReturns404(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Route("/machine", func(r chi.Router) {
-		r.Get("/ssh/action/{src_node_id}/to/{dst_node_id}", func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusOK)
-		})
+		r.Get(
+			"/ssh/action/{src_node_id}/to/{dst_node_id}",
+			func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+		)
 	})
 
 	cases := []struct {
@@ -744,7 +857,12 @@ func TestSSHActionRoute_OldPathReturns404(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, tc.path, nil)
+			req := httptest.NewRequestWithContext(
+				context.Background(),
+				http.MethodGet,
+				tc.path,
+				nil,
+			)
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, req)
 
@@ -777,7 +895,12 @@ func newSSHActionRequest(t *testing.T, src, dst types.NodeID) *http.Request {
 // putTestNodeInStore creates a node via the database test helper and
 // also stages it into the in-memory [state.NodeStore] so handlers that read
 // [state.NodeStore]-backed APIs (e.g. [state.State.GetNodeByID]) can see it.
-func putTestNodeInStore(t *testing.T, app *Headscale, user *types.User, hostname string) *types.Node {
+func putTestNodeInStore(
+	t *testing.T,
+	app *Headscale,
+	user *types.User,
+	hostname string,
+) *types.Node {
 	t.Helper()
 
 	node := app.state.CreateNodeForTest(user, hostname)
@@ -800,7 +923,12 @@ func sshCheckPolicy(userName string) string {
 // putSSHCheckNodes stages one node per hostname for a new user and sets
 // [sshCheckPolicy], so the SSH action handler holds and delegates for any
 // pair of them.
-func putSSHCheckNodes(t *testing.T, app *Headscale, userName string, hostnames ...string) []*types.Node {
+func putSSHCheckNodes(
+	t *testing.T,
+	app *Headscale,
+	userName string,
+	hostnames ...string,
+) []*types.Node {
 	t.Helper()
 
 	user := app.state.CreateUserForTest(userName)
@@ -819,7 +947,11 @@ func putSSHCheckNodes(t *testing.T, app *Headscale, userName string, hostnames .
 	_, err := app.state.SetPolicy([]byte(sshCheckPolicy(userName)))
 	require.NoError(t, err)
 
-	_, checkFound := app.state.SSHCheckParams(nodes[0].ID, nodes[len(nodes)-1].ID, sshTestLocalUser)
+	_, checkFound := app.state.SSHCheckParams(
+		nodes[0].ID,
+		nodes[len(nodes)-1].ID,
+		sshTestLocalUser,
+	)
 	require.True(t, checkFound, "test setup: nodes must be subject to an SSH check")
 
 	return nodes
@@ -840,7 +972,12 @@ func TestSSHActionHandler_RejectsRogueMachineKey(t *testing.T) {
 	// [noiseServer] carries the wrong machine key — a fresh throwaway key,
 	// not dst.MachineKey.
 	rogue := key.NewMachine().Public()
-	require.NotEqual(t, dst.MachineKey, rogue, "test sanity: rogue key must differ from dst")
+	require.NotEqual(
+		t,
+		dst.MachineKey,
+		rogue,
+		"test sanity: rogue key must differ from dst",
+	)
 
 	ns := &noiseServer{
 		headscale:  app,
@@ -973,13 +1110,23 @@ func TestSSHActionHoldAndDelegate_PersistsAuthSession(t *testing.T) {
 
 	var action tailcfg.SSHAction
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &action))
-	require.NotEmpty(t, action.HoldAndDelegate, "expected HoldAndDelegate, got %+v", action)
+	require.NotEmpty(
+		t,
+		action.HoldAndDelegate,
+		"expected HoldAndDelegate, got %+v",
+		action,
+	)
 
 	u, err := url.Parse(action.HoldAndDelegate)
 	require.NoError(t, err)
 
 	authIDStr := u.Query().Get("auth_id")
-	require.NotEmpty(t, authIDStr, "HoldAndDelegate URL missing auth_id: %s", action.HoldAndDelegate)
+	require.NotEmpty(
+		t,
+		authIDStr,
+		"HoldAndDelegate URL missing auth_id: %s",
+		action.HoldAndDelegate,
+	)
 
 	authID, err := types.AuthIDFromString(authIDStr)
 	require.NoError(t, err)
@@ -1055,7 +1202,13 @@ func TestSSHActionFollowUp_RejectsVerdictAfterCheckRemoved(t *testing.T) {
 			require.NoError(t, err)
 
 			authID := types.MustAuthID()
-			require.NoError(t, app.state.SetAuthCacheEntry(authID, types.NewSSHCheckAuthRequest(src.ID, dst.ID)))
+			require.NoError(
+				t,
+				app.state.SetAuthCacheEntry(
+					authID,
+					types.NewSSHCheckAuthRequest(src.ID, dst.ID),
+				),
+			)
 
 			auth, ok := app.state.GetAuthCacheEntry(authID)
 			require.True(t, ok)
@@ -1144,16 +1297,24 @@ func TestTS2021Route_AcceptsGETAndPOST(t *testing.T) {
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 
-			assert.NotEqual(t, http.StatusMethodNotAllowed, rec.Code,
+			assert.NotEqual(
+				t,
+				http.StatusMethodNotAllowed,
+				rec.Code,
 				"%s /ts2021 must reach NoiseUpgradeHandler, not be rejected by the router with 405",
-				tt.method)
+				tt.method,
+			)
 		})
 	}
 }
 
 // newSSHActionFollowUpRequest is like newSSHActionRequest but carries the
 // auth_id query parameter that marks a follow-up poll.
-func newSSHActionFollowUpRequest(t *testing.T, src, dst types.NodeID, authID types.AuthID) *http.Request {
+func newSSHActionFollowUpRequest(
+	t *testing.T,
+	src, dst types.NodeID,
+	authID types.AuthID,
+) *http.Request {
 	t.Helper()
 
 	req := newSSHActionRequest(t, src, dst)
@@ -1174,7 +1335,11 @@ var sshVerdictCases = []struct {
 	accept  bool
 }{
 	{name: "accept", verdict: types.AuthVerdict{}, accept: true},
-	{name: "reject", verdict: types.AuthVerdict{Err: errSSHCheckRejectedForTest}, accept: false},
+	{
+		name:    "reject",
+		verdict: types.AuthVerdict{Err: errSSHCheckRejectedForTest},
+		accept:  false,
+	},
 }
 
 // sshVerdictFixture is a same-user (src, dst) pair under an SSH check with
@@ -1185,7 +1350,10 @@ type sshVerdictFixture struct {
 	src, dst types.NodeID
 }
 
-func newSSHVerdictFixture(t *testing.T, options ...func(*types.Config)) *sshVerdictFixture {
+func newSSHVerdictFixture(
+	t *testing.T,
+	options ...func(*types.Config),
+) *sshVerdictFixture {
 	t.Helper()
 
 	app := createTestApp(t, options...)
@@ -1268,13 +1436,19 @@ func (f *sshVerdictFixture) serve(req *http.Request) *httptest.ResponseRecorder 
 	return rec
 }
 
-func (f *sshVerdictFixture) followUp(t *testing.T, authID types.AuthID) *httptest.ResponseRecorder {
+func (f *sshVerdictFixture) followUp(
+	t *testing.T,
+	authID types.AuthID,
+) *httptest.ResponseRecorder {
 	t.Helper()
 
 	return f.serve(newSSHActionFollowUpRequest(t, f.src, f.dst, authID))
 }
 
-func sshActionFromRecorder(t *testing.T, rec *httptest.ResponseRecorder) tailcfg.SSHAction {
+func sshActionFromRecorder(
+	t *testing.T,
+	rec *httptest.ResponseRecorder,
+) tailcfg.SSHAction {
 	t.Helper()
 
 	require.Equal(t, http.StatusOK, rec.Code, "body=%s", rec.Body.String())
@@ -1335,7 +1509,12 @@ func TestSSHActionFollowUp_ConsumedVerdictNotReplayed(t *testing.T) {
 
 			// A replay that recorded auth would feed auto-approval.
 			_, recorded := f.ns.headscale.state.GetLastSSHAuth(f.src, f.dst)
-			assert.Equal(t, tc.accept, recorded, "only an accepted verdict may record auth")
+			assert.Equal(
+				t,
+				tc.accept,
+				recorded,
+				"only an accepted verdict may record auth",
+			)
 		})
 	}
 
@@ -1356,13 +1535,25 @@ func TestSSHActionFollowUp_ConsumedVerdictNotReplayed(t *testing.T) {
 			_, err := f.ns.headscale.state.SetPolicy([]byte(`{}`))
 			require.NoError(t, err)
 
-			_, checkFound := f.ns.headscale.state.SSHCheckParams(f.src, f.dst, sshTestLocalUser)
-			require.False(t, checkFound, "test setup: pair must no longer be subject to a check")
+			_, checkFound := f.ns.headscale.state.SSHCheckParams(
+				f.src,
+				f.dst,
+				sshTestLocalUser,
+			)
+			require.False(
+				t,
+				checkFound,
+				"test setup: pair must no longer be subject to a check",
+			)
 
 			rec := f.followUp(t, authID)
 			action := sshActionFromRecorder(t, rec)
 			assert.True(t, action.Reject, "replay without a check must be refused")
-			assert.False(t, action.Accept, "replay without a check must never approve access")
+			assert.False(
+				t,
+				action.Accept,
+				"replay without a check must never approve access",
+			)
 		})
 	}
 }
@@ -1486,8 +1677,12 @@ func TestSSHActionFollowUp_CancelRacingVerdictAtMostOnce(t *testing.T) {
 				retry := sshActionFromRecorder(t, f.followUp(t, authID))
 
 				if rec1.Code == http.StatusUnauthorized {
-					require.True(t, carriesSSHVerdict(retry, tc.accept),
-						"cancelled follow-up left the verdict; retry must carry it, got %+v", retry)
+					require.True(
+						t,
+						carriesSSHVerdict(retry, tc.accept),
+						"cancelled follow-up left the verdict; retry must carry it, got %+v",
+						retry,
+					)
 
 					continue
 				}
@@ -1601,7 +1796,12 @@ func newMapRequest(t *testing.T, req tailcfg.MapRequest) *http.Request {
 	body, err := json.Marshal(req)
 	require.NoError(t, err)
 
-	return httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/machine/map", bytes.NewReader(body))
+	return httptest.NewRequestWithContext(
+		context.Background(),
+		http.MethodPost,
+		"/machine/map",
+		bytes.NewReader(body),
+	)
 }
 
 // TestPollNetMapHandler_DeletedNodeGetsNotFound pins parity with Tailscale's
@@ -1683,7 +1883,10 @@ func setDNSTestApp(t *testing.T) (*Headscale, *dnstest.Provider) {
 
 	app := createTestApp(t)
 	app.cfg.DNSConfig.BaseDomain = setDNSZone
-	app.cfg.DNSConfig.Certificates = types.CertificatesConfig{Enabled: true, Zone: setDNSZone}
+	app.cfg.DNSConfig.Certificates = types.CertificatesConfig{
+		Enabled: true,
+		Zone:    setDNSZone,
+	}
 
 	provider := &dnstest.Provider{}
 	app.challenges = dns.NewChallenges(provider, setDNSZone, nil, 0)
@@ -1693,7 +1896,13 @@ func setDNSTestApp(t *testing.T) (*Headscale, *dnstest.Provider) {
 	return app, provider
 }
 
-func putCertNode(t *testing.T, app *Headscale, user *types.User, name string, modify ...func(*types.Node)) *types.Node {
+func putCertNode(
+	t *testing.T,
+	app *Headscale,
+	user *types.User,
+	name string,
+	modify ...func(*types.Node),
+) *types.Node {
 	t.Helper()
 
 	node := app.state.CreateNodeForTest(user, name)
@@ -1708,7 +1917,11 @@ func putCertNode(t *testing.T, app *Headscale, user *types.User, name string, mo
 	return node
 }
 
-func setDNS(t *testing.T, ns *noiseServer, req tailcfg.SetDNSRequest) *httptest.ResponseRecorder {
+func setDNS(
+	t *testing.T,
+	ns *noiseServer,
+	req tailcfg.SetDNSRequest,
+) *httptest.ResponseRecorder {
 	t.Helper()
 
 	return setDNSWithContext(t.Context(), t, ns, req)
@@ -1896,14 +2109,26 @@ func TestSetDNSHandler(t *testing.T) {
 			require.Equal(t, tt.wantCode, rec.Code, rec.Body.String())
 
 			if !tt.wantValue {
-				assert.Empty(t, provider.Calls(), "rejected request must not reach the DNS provider")
+				assert.Empty(
+					t,
+					provider.Calls(),
+					"rejected request must not reach the DNS provider",
+				)
 
 				return
 			}
 
 			var resp tailcfg.SetDNSResponse
-			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp), "client needs a JSON body")
-			assert.Equal(t, []string{value}, provider.Values("_acme-challenge.laptop."+setDNSZone+"."))
+			require.NoError(
+				t,
+				json.Unmarshal(rec.Body.Bytes(), &resp),
+				"client needs a JSON body",
+			)
+			assert.Equal(
+				t,
+				[]string{value},
+				provider.Values("_acme-challenge.laptop."+setDNSZone+"."),
+			)
 		})
 	}
 }
@@ -1940,7 +2165,11 @@ func TestSetDNSHandlerProviderErrors(t *testing.T) {
 	cancel()
 
 	for i := 1; i < 4; i++ {
-		require.Equal(t, http.StatusGatewayTimeout, setDNSWithContext(gone, t, ns, req(strconv.Itoa(i))).Code)
+		require.Equal(
+			t,
+			http.StatusGatewayTimeout,
+			setDNSWithContext(gone, t, ns, req(strconv.Itoa(i))).Code,
+		)
 	}
 
 	assert.Equal(t, http.StatusTooManyRequests, setDNS(t, ns, req("one-too-many")).Code)
@@ -1967,8 +2196,15 @@ func TestSetDNSHandlerBadBody(t *testing.T) {
 	laptop := putCertNode(t, app, user, "laptop")
 
 	rec := httptest.NewRecorder()
-	(&noiseServer{headscale: app, machineKey: laptop.MachineKey}).SetDNSHandler(rec, httptest.NewRequestWithContext(
-		t.Context(), http.MethodPost, "/machine/set-dns", strings.NewReader("{not json")))
+	(&noiseServer{headscale: app, machineKey: laptop.MachineKey}).SetDNSHandler(
+		rec,
+		httptest.NewRequestWithContext(
+			t.Context(),
+			http.MethodPost,
+			"/machine/set-dns",
+			strings.NewReader("{not json"),
+		),
+	)
 
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
 	assert.Empty(t, provider.Calls())
@@ -1983,13 +2219,17 @@ func TestSetDNSHandlerDisabled(t *testing.T) {
 	user := app.state.CreateUserForTest("set-dns-off-user")
 	laptop := putCertNode(t, app, user, "laptop")
 
-	rec := setDNS(t, &noiseServer{headscale: app, machineKey: laptop.MachineKey}, tailcfg.SetDNSRequest{
-		Version: tailcfg.CurrentCapabilityVersion,
-		NodeKey: laptop.NodeKey,
-		Name:    "_acme-challenge.laptop." + setDNSZone,
-		Type:    "TXT",
-		Value:   challengeValue("laptop"),
-	})
+	rec := setDNS(
+		t,
+		&noiseServer{headscale: app, machineKey: laptop.MachineKey},
+		tailcfg.SetDNSRequest{
+			Version: tailcfg.CurrentCapabilityVersion,
+			NodeKey: laptop.NodeKey,
+			Name:    "_acme-challenge.laptop." + setDNSZone,
+			Type:    "TXT",
+			Value:   challengeValue("laptop"),
+		},
+	)
 	assert.Equal(t, http.StatusNotImplemented, rec.Code)
 }
 
@@ -2022,10 +2262,16 @@ func TestPollNetMapHandler_AcceptsClientReport(t *testing.T) {
 		Endpoints:     endpoints,
 		EndpointTypes: make([]tailcfg.EndpointType, types.MaxEndpoints+1),
 		Hostinfo: &tailcfg.Hostinfo{
-			Hostname:    "report-map-node",
-			Services:    manyServices(300),
-			NetInfo:     &tailcfg.NetInfo{PreferredDERP: 1, DERPLatency: map[string]float64{"1-v4": 0.01}},
-			RoutableIPs: slices.Repeat([]netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}, types.MaxRoutableIPs+1),
+			Hostname: "report-map-node",
+			Services: manyServices(300),
+			NetInfo: &tailcfg.NetInfo{
+				PreferredDERP: 1,
+				DERPLatency:   map[string]float64{"1-v4": 0.01},
+			},
+			RoutableIPs: slices.Repeat(
+				[]netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")},
+				types.MaxRoutableIPs+1,
+			),
 		},
 	}
 
@@ -2042,8 +2288,11 @@ func TestPollNetMapHandler_AcceptsClientReport(t *testing.T) {
 	report.Hostinfo.RoutableIPs = report.Hostinfo.RoutableIPs[:types.MaxRoutableIPs]
 	report.Hostinfo.NetInfo.DERPLatency = nil
 	assert.Equal(t, report.Endpoints, stored.Endpoints().AsSlice())
-	assert.True(t, report.Hostinfo.Equal(stored.Hostinfo().AsStruct()),
-		"accepted Hostinfo must remain unchanged, including lists longer than 256 entries")
+	assert.True(
+		t,
+		report.Hostinfo.Equal(stored.Hostinfo().AsStruct()),
+		"accepted Hostinfo must remain unchanged, including lists longer than 256 entries",
+	)
 
 	c, err := app.state.UpdateNodeFromMapRequest(node.ID, report)
 	require.NoError(t, err)
@@ -2123,8 +2372,11 @@ func TestPollNetMapHandler_UnknownNodeBeforeReportValidation(t *testing.T) {
 	ns := &noiseServer{headscale: app, machineKey: key.NewMachine().Public()}
 	rec := httptest.NewRecorder()
 	ns.PollNetMapHandler(rec, newMapRequest(t, tailcfg.MapRequest{
-		Version: tailcfg.CurrentCapabilityVersion, NodeKey: key.NewNode().Public(),
-		Hostinfo: &tailcfg.Hostinfo{Hostname: strings.Repeat("h", types.MaxHostnameLength+1)},
+		Version: tailcfg.CurrentCapabilityVersion,
+		NodeKey: key.NewNode().Public(),
+		Hostinfo: &tailcfg.Hostinfo{
+			Hostname: strings.Repeat("h", types.MaxHostnameLength+1),
+		},
 	}))
 	require.Equal(t, http.StatusNotFound, rec.Code)
 }
@@ -2231,9 +2483,15 @@ func TestRegistrationHandler_ValidatesClientReport(t *testing.T) {
 			Version: tailcfg.CurrentCapabilityVersion, NodeKey: nodeKey,
 			Auth: &tailcfg.RegisterResponseAuth{AuthKey: pak.Key},
 			Hostinfo: &tailcfg.Hostinfo{
-				Hostname:    "trim-pak-node",
-				RoutableIPs: slices.Repeat([]netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}, types.MaxRoutableIPs+1),
-				NetInfo:     &tailcfg.NetInfo{PreferredDERP: 1, DERPLatency: map[string]float64{"1-v4": 0.01}},
+				Hostname: "trim-pak-node",
+				RoutableIPs: slices.Repeat(
+					[]netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")},
+					types.MaxRoutableIPs+1,
+				),
+				NetInfo: &tailcfg.NetInfo{
+					PreferredDERP: 1,
+					DERPLatency:   map[string]float64{"1-v4": 0.01},
+				},
 			},
 		})
 		require.Equal(t, http.StatusOK, rec.Code)
@@ -2264,10 +2522,12 @@ func TestRegistrationHandler_ValidatesClientReport(t *testing.T) {
 		ns := &noiseServer{headscale: app, machineKey: key.NewMachine().Public()}
 
 		rec := serveRegister(t, ns, tailcfg.RegisterRequest{
-			Version:  tailcfg.CurrentCapabilityVersion,
-			NodeKey:  nodeKey,
-			Auth:     &tailcfg.RegisterResponseAuth{AuthKey: pak.Key},
-			Hostinfo: &tailcfg.Hostinfo{Hostname: strings.Repeat("p", types.MaxHostnameLength+1)},
+			Version: tailcfg.CurrentCapabilityVersion,
+			NodeKey: nodeKey,
+			Auth:    &tailcfg.RegisterResponseAuth{AuthKey: pak.Key},
+			Hostinfo: &tailcfg.Hostinfo{
+				Hostname: strings.Repeat("p", types.MaxHostnameLength+1),
+			},
 		})
 		require.Equal(t, http.StatusOK, rec.Code, "body=%q", rec.Body.String())
 
@@ -2563,7 +2823,10 @@ func TestC2NResponseHandler_RejectsRogueMachineKey(t *testing.T) {
 	ns := &noiseServer{headscale: app, machineKey: key.NewMachine().Public()}
 
 	rec := httptest.NewRecorder()
-	ns.C2NResponseHandler(rec, newC2NResponseRequest(c2nID, []byte("HTTP/1.1 200 OK\r\n\r\n")))
+	ns.C2NResponseHandler(
+		rec,
+		newC2NResponseRequest(c2nID, []byte("HTTP/1.1 200 OK\r\n\r\n")),
+	)
 
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 
@@ -2611,7 +2874,10 @@ func TestC2NResponseHandler_OversizedBody(t *testing.T) {
 	ns := &noiseServer{headscale: app, machineKey: node.MachineKey}
 
 	rec := httptest.NewRecorder()
-	ns.C2NResponseHandler(rec, newC2NResponseRequest(c2nID, bytes.Repeat([]byte("a"), maxC2NResponseBytes+1)))
+	ns.C2NResponseHandler(
+		rec,
+		newC2NResponseRequest(c2nID, bytes.Repeat([]byte("a"), maxC2NResponseBytes+1)),
+	)
 
 	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 
@@ -2654,7 +2920,10 @@ func TestTunnelsCloseWaitsForHandlers(t *testing.T) {
 		<-release
 	}))
 
-	go h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+	go h.ServeHTTP(
+		httptest.NewRecorder(),
+		httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil),
+	)
 
 	<-entered
 
@@ -2680,6 +2949,9 @@ func TestTunnelsCloseWaitsForHandlers(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+	h.ServeHTTP(
+		rec,
+		httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil),
+	)
 	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
 }

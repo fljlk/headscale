@@ -132,8 +132,16 @@ func TestAPIV1CreatePreAuthKey(t *testing.T) {
 
 				require.NotNil(t, keys[0].Expiration)
 				assert.True(t, tc.want.Equal(*keys[0].Expiration))
-				assert.Equal(t, future.Format(time.RFC3339), created.PreAuthKey["expiration"])
-				assert.Equal(t, future.Format(time.RFC3339), listed.PreAuthKeys[0]["expiration"])
+				assert.Equal(
+					t,
+					future.Format(time.RFC3339),
+					created.PreAuthKey["expiration"],
+				)
+				assert.Equal(
+					t,
+					future.Format(time.RFC3339),
+					listed.PreAuthKeys[0]["expiration"],
+				)
 			})
 		}
 	})
@@ -148,19 +156,34 @@ func TestAPIV1CreatePreAuthKey(t *testing.T) {
 
 	t.Run("nonexistent user parity", func(t *testing.T) {
 		h := newAPIV1Harness(t)
-		res := h.assertParity(t, http.MethodPost, "/api/v1/preauthkey", []byte(`{"user":"999"}`))
+		res := h.assertParity(
+			t,
+			http.MethodPost,
+			"/api/v1/preauthkey",
+			[]byte(`{"user":"999"}`),
+		)
 		assertStatus(t, res, http.StatusNotFound)
 	})
 
 	t.Run("invalid user id parity", func(t *testing.T) {
 		h := newAPIV1Harness(t)
-		res := h.assertParity(t, http.MethodPost, "/api/v1/preauthkey", []byte(`{"user":"abc"}`))
+		res := h.assertParity(
+			t,
+			http.MethodPost,
+			"/api/v1/preauthkey",
+			[]byte(`{"user":"abc"}`),
+		)
 		assertStatus(t, res, http.StatusBadRequest)
 	})
 
 	t.Run("neither tagged nor owned parity", func(t *testing.T) {
 		h := newAPIV1Harness(t)
-		res := h.assertParity(t, http.MethodPost, "/api/v1/preauthkey", []byte(`{"reusable":true}`))
+		res := h.assertParity(
+			t,
+			http.MethodPost,
+			"/api/v1/preauthkey",
+			[]byte(`{"reusable":true}`),
+		)
 		assertStatus(t, res, http.StatusBadRequest)
 	})
 }
@@ -179,7 +202,12 @@ func TestAPIV1ExpirePreAuthKey(t *testing.T) {
 
 	t.Run("invalid id parity", func(t *testing.T) {
 		h := newAPIV1Harness(t)
-		res := h.assertParity(t, http.MethodPost, "/api/v1/preauthkey/expire", []byte(`{"id":"abc"}`))
+		res := h.assertParity(
+			t,
+			http.MethodPost,
+			"/api/v1/preauthkey/expire",
+			[]byte(`{"id":"abc"}`),
+		)
 		assertStatus(t, res, http.StatusBadRequest)
 	})
 }

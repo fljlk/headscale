@@ -296,7 +296,11 @@ func testCompatRefusal(t *testing.T, skips map[string]string, tf *testcapture.Ca
 			return ""
 		}
 
-		return fmt.Sprintf("want (tailscale): %q\ngot  (headscale): %q", want, err.Error())
+		return fmt.Sprintf(
+			"want (tailscale): %q\ngot  (headscale): %q",
+			want,
+			err.Error(),
+		)
 	})
 }
 
@@ -368,7 +372,10 @@ func testACLSuccess(
 					gotRules := compiled()
 
 					if diff := cmp.Diff(wantRules, gotRules, opts...); diff != "" {
-						diffs = append(diffs, "filter rules mismatch (-want +got):\n"+diff)
+						diffs = append(
+							diffs,
+							"filter rules mismatch (-want +got):\n"+diff,
+						)
 					}
 				}
 
@@ -378,7 +385,10 @@ func testACLSuccess(
 				}
 
 				if diff := cmp.Diff(wantRules, pmRules, opts...); diff != "" {
-					diffs = append(diffs, "policy manager filter rules mismatch (-want +got):\n"+diff)
+					diffs = append(
+						diffs,
+						"policy manager filter rules mismatch (-want +got):\n"+diff,
+					)
 				}
 
 				return strings.Join(diffs, "\n")

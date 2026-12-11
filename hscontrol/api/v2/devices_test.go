@@ -41,7 +41,11 @@ func TestDeviceHostDetail(t *testing.T) {
 
 	all := deviceFromView(node.View(), true, "")
 	assert.True(t, *all.SSHEnabled)
-	assert.Equal(t, Distro{Name: "nixos", Version: "26.05", CodeName: "yarara"}, *all.Distro)
+	assert.Equal(
+		t,
+		Distro{Name: "nixos", Version: "26.05", CodeName: "yarara"},
+		*all.Distro,
+	)
 	assert.Equal(t, ClientConnectivity{
 		Endpoints:             []string{"192.0.2.1:41641"},
 		MappingVariesByDestIP: true,

@@ -71,17 +71,19 @@ func TestReleases(t *testing.T) {
 	}
 
 	arrived, ended := make(chan struct{}), make(chan struct{})
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Has("hang") {
-			close(arrived)
-			<-r.Context().Done()
-			close(ended)
+	s := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Has("hang") {
+				close(arrived)
+				<-r.Context().Done()
+				close(ended)
 
-			return
-		}
+				return
+			}
 
-		_, _ = w.Write([]byte(`[{"name": "v0.30.1"}, {"name": "v0.31.0-beta.1"}]`))
-	}))
+			_, _ = w.Write([]byte(`[{"name": "v0.30.1"}, {"name": "v0.31.0-beta.1"}]`))
+		}),
+	)
 
 	t.Cleanup(func() { s.CloseClientConnections(); s.Close() })
 

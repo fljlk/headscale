@@ -47,7 +47,12 @@ func policyETagOf(data string) string {
 
 // setACL POSTs a raw policy body with the given content type and optional
 // headers (e.g. "If-Match: ...").
-func setACL(t *testing.T, api humatest.TestAPI, body, contentType string, headers ...string) *httptest.ResponseRecorder {
+func setACL(
+	t *testing.T,
+	api humatest.TestAPI,
+	body, contentType string,
+	headers ...string,
+) *httptest.ResponseRecorder {
 	t.Helper()
 
 	args := make([]any, 0, 2+len(headers))
@@ -73,7 +78,11 @@ func TestAPIv2ACLDefaultWhenUnset(t *testing.T) {
 	assert.Empty(t, storedPolicy(t, app))
 
 	// Content-addressed: a second GET returns the same ETag.
-	assert.Equal(t, resp.Header().Get("Etag"), api.Get("/api/v2/tailnet/-/acl").Header().Get("Etag"))
+	assert.Equal(
+		t,
+		resp.Header().Get("Etag"),
+		api.Get("/api/v2/tailnet/-/acl").Header().Get("Etag"),
+	)
 }
 
 func TestAPIv2ACLContentNegotiation(t *testing.T) {
@@ -169,17 +178,30 @@ func TestAPIv2ACLIfMatchPreconditions(t *testing.T) {
 	p2 := `{"hosts":{"h":"100.64.0.1"},"acls":[{"action":"accept","src":["*"],"dst":["*:*"]}]}`
 
 	// Match -> 200, applies.
-	require.Equal(t, http.StatusOK, setACL(t, api, p2, "application/json", "If-Match: "+etag).Code)
+	require.Equal(
+		t,
+		http.StatusOK,
+		setACL(t, api, p2, "application/json", "If-Match: "+etag).Code,
+	)
 	assert.Equal(t, p2, storedPolicy(t, app))
 
 	// Mismatch -> 412, server unchanged.
 	before := storedPolicy(t, app)
 	assert.Equal(t, http.StatusPreconditionFailed,
 		setACL(t, api, allowAllPolicy, "application/json", `If-Match: "deadbeef"`).Code)
-	assert.Equal(t, before, storedPolicy(t, app), "rejected write left the policy untouched")
+	assert.Equal(
+		t,
+		before,
+		storedPolicy(t, app),
+		"rejected write left the policy untouched",
+	)
 
 	// Absent -> unconditional 200.
-	require.Equal(t, http.StatusOK, setACL(t, api, allowAllPolicy, "application/json").Code)
+	require.Equal(
+		t,
+		http.StatusOK,
+		setACL(t, api, allowAllPolicy, "application/json").Code,
+	)
 	assert.JSONEq(t, allowAllPolicy, storedPolicy(t, app))
 }
 
@@ -196,12 +218,18 @@ func TestAPIv2ACLIfMatchComparesWithGET(t *testing.T) {
 	_, err := app.state.SetPolicyInDB(p2)
 	require.NoError(t, err)
 
-	etag := api.Get("/api/v2/tailnet/-/acl", "Accept: application/hujson").Header().Get("Etag")
+	etag := api.Get("/api/v2/tailnet/-/acl", "Accept: application/hujson").
+		Header().
+		Get("Etag")
 	require.Equal(t, policyETagOf(p2), etag)
 
 	assert.Equal(t, http.StatusPreconditionFailed,
 		setACL(t, api, allowAllPolicy, "application/json", "If-Match: "+inForce).Code)
-	require.Equal(t, http.StatusOK, setACL(t, api, allowAllPolicy, "application/json", "If-Match: "+etag).Code)
+	require.Equal(
+		t,
+		http.StatusOK,
+		setACL(t, api, allowAllPolicy, "application/json", "If-Match: "+etag).Code,
+	)
 }
 
 // TestAPIv2ACLSetNull: /api/v2 keeps taking the text null, stored as sent;
@@ -229,7 +257,11 @@ func TestAPIv2ACLSetNull(t *testing.T) {
 	assert.Equal(t, "null", res.Body.String())
 	assert.Equal(t, "null", storedPolicy(t, app))
 
-	v := api.Post("/api/v2/tailnet/-/acl/validate", bytes.NewReader([]byte("null")), "Content-Type: application/json")
+	v := api.Post(
+		"/api/v2/tailnet/-/acl/validate",
+		bytes.NewReader([]byte("null")),
+		"Content-Type: application/json",
+	)
 	require.Equal(t, http.StatusOK, v.Code)
 	assert.JSONEq(t, `{}`, v.Body.String())
 }
@@ -243,8 +275,17 @@ func TestAPIv2ACLIfMatchTsDefault(t *testing.T) {
 	assert.JSONEq(t, allowAllPolicy, storedPolicy(t, app))
 
 	// A non-default policy is set: ts-default no longer matches -> 412.
-	assert.Equal(t, http.StatusPreconditionFailed,
-		setACL(t, api, `{"hosts":{"h":"100.64.0.1"},"acls":[]}`, "application/json", `If-Match: "ts-default"`).Code)
+	assert.Equal(
+		t,
+		http.StatusPreconditionFailed,
+		setACL(
+			t,
+			api,
+			`{"hosts":{"h":"100.64.0.1"},"acls":[]}`,
+			"application/json",
+			`If-Match: "ts-default"`,
+		).Code,
+	)
 }
 
 func TestAPIv2ACLInvalidPolicyAtomicity(t *testing.T) {
@@ -399,8 +440,14 @@ func TestAPIv2ACLNonDefaultTailnet404(t *testing.T) {
 	api := registerAPIV2(t, createTestApp(t))
 
 	assert.Equal(t, http.StatusNotFound, api.Get("/api/v2/tailnet/example.com/acl").Code)
-	assert.Equal(t, http.StatusNotFound,
-		api.Post("/api/v2/tailnet/example.com/acl", bytes.NewReader([]byte(allowAllPolicy))).Code)
+	assert.Equal(
+		t,
+		http.StatusNotFound,
+		api.Post(
+			"/api/v2/tailnet/example.com/acl",
+			bytes.NewReader([]byte(allowAllPolicy)),
+		).Code,
+	)
 }
 
 // TestAPIv2ACLUnknownPolicyMode: the handler's 500 carries a nil error detail,
@@ -421,7 +468,9 @@ func TestAPIv2ACLFileModeReadOnly(t *testing.T) {
 	fileBytes := "{\n  // file-managed\n  \"acls\": [{\"action\":\"accept\",\"src\":[\"*\"],\"dst\":[\"*:*\"]}],\n}"
 	require.NoError(t, os.WriteFile(path, []byte(fileBytes), 0o600))
 
-	cfg := &types.Config{Policy: types.PolicyConfig{Mode: types.PolicyModeFile, Path: path}}
+	cfg := &types.Config{
+		Policy: types.PolicyConfig{Mode: types.PolicyModeFile, Path: path},
+	}
 	_, api := humatest.New(t, apiv2.Config())
 	apiv2.Register(api, apiv2.Backend{Cfg: cfg})
 

@@ -100,7 +100,11 @@ func (e *ExtraRecordsMan) Run() {
 
 			switch event.Op {
 			case fsnotify.Create, fsnotify.Write, fsnotify.Chmod:
-				log.Trace().Caller().Str("path", event.Name).Str("op", event.Op.String()).Msg("extra records received filewatch event")
+				log.Trace().
+					Caller().
+					Str("path", event.Name).
+					Str("op", event.Op.String()).
+					Msg("extra records received filewatch event")
 
 				if event.Name != e.path {
 					continue
@@ -119,11 +123,17 @@ func (e *ExtraRecordsMan) Run() {
 					default:
 					}
 
-					log.Error().Caller().Err(err).Msgf("extra records filewatcher retrying to find file after delete")
+					log.Error().
+						Caller().
+						Err(err).
+						Msgf("extra records filewatcher retrying to find file after delete")
 
 					addErr := e.watcher.Add(filepath.Dir(e.path))
 					if addErr != nil {
-						log.Error().Caller().Err(addErr).Msgf("extra records filewatcher watching parent after delete failed")
+						log.Error().
+							Caller().
+							Err(addErr).
+							Msgf("extra records filewatcher watching parent after delete failed")
 					}
 
 					continue
@@ -131,10 +141,17 @@ func (e *ExtraRecordsMan) Run() {
 
 				err = e.watcher.Add(e.path)
 				if err != nil {
-					log.Error().Caller().Err(err).Msgf("extra records filewatcher re-adding file after delete failed, giving up.")
+					log.Error().
+						Caller().
+						Err(err).
+						Msgf("extra records filewatcher re-adding file after delete failed, giving up.")
+
 					return
 				} else {
-					log.Trace().Caller().Str("path", e.path).Msg("extra records file re-added after delete")
+					log.Trace().
+						Caller().
+						Str("path", e.path).
+						Msg("extra records file re-added after delete")
 					e.updateRecords()
 				}
 			}
@@ -145,7 +162,10 @@ func (e *ExtraRecordsMan) Run() {
 				return
 			}
 
-			log.Error().Caller().Err(err).Msgf("extra records filewatcher returned error: %q", err)
+			log.Error().
+				Caller().
+				Err(err).
+				Msgf("extra records filewatcher returned error: %q", err)
 		}
 	}
 }
@@ -209,7 +229,10 @@ func (e *ExtraRecordsMan) updateRecords() {
 	e.hash = newHash
 	toSend := e.records.Slice()
 
-	log.Trace().Caller().Interface("records", e.records).Msgf("extra records updated from path, count old: %d, new: %d", oldCount, e.records.Len())
+	log.Trace().
+		Caller().
+		Interface("records", e.records).
+		Msgf("extra records updated from path, count old: %d, new: %d", oldCount, e.records.Len())
 
 	// Release the lock before the (potentially blocking) send so a slow or
 	// absent consumer cannot stall Records() readers, and abort the send on

@@ -140,11 +140,14 @@ func TestEndpointBroadcastWorthy(t *testing.T) {
 			want:    false,
 		},
 		{
-			name:    "adds only STUN4LocalPort - suppress",
-			stored:  []netip.AddrPort{local},
-			newEPs:  []netip.AddrPort{local, stun},
-			newType: []tailcfg.EndpointType{tailcfg.EndpointLocal, tailcfg.EndpointSTUN4LocalPort},
-			want:    false,
+			name:   "adds only STUN4LocalPort - suppress",
+			stored: []netip.AddrPort{local},
+			newEPs: []netip.AddrPort{local, stun},
+			newType: []tailcfg.EndpointType{
+				tailcfg.EndpointLocal,
+				tailcfg.EndpointSTUN4LocalPort,
+			},
+			want: false,
 		},
 		{
 			name:    "adds a useful local endpoint - broadcast",
@@ -154,11 +157,14 @@ func TestEndpointBroadcastWorthy(t *testing.T) {
 			want:    true,
 		},
 		{
-			name:    "adds a useful portmapped endpoint - broadcast",
-			stored:  []netip.AddrPort{local},
-			newEPs:  []netip.AddrPort{local, portmap},
-			newType: []tailcfg.EndpointType{tailcfg.EndpointLocal, tailcfg.EndpointPortmapped},
-			want:    true,
+			name:   "adds a useful portmapped endpoint - broadcast",
+			stored: []netip.AddrPort{local},
+			newEPs: []netip.AddrPort{local, portmap},
+			newType: []tailcfg.EndpointType{
+				tailcfg.EndpointLocal,
+				tailcfg.EndpointPortmapped,
+			},
+			want: true,
 		},
 		{
 			name:    "pure shrink, no additions - suppress",
@@ -181,11 +187,15 @@ func TestEndpointBroadcastWorthy(t *testing.T) {
 			want:    false,
 		},
 		{
-			name:    "mixed add: one STUN and one useful - broadcast",
-			stored:  []netip.AddrPort{local},
-			newEPs:  []netip.AddrPort{local, stun, local2},
-			newType: []tailcfg.EndpointType{tailcfg.EndpointLocal, tailcfg.EndpointSTUN, tailcfg.EndpointLocal},
-			want:    true,
+			name:   "mixed add: one STUN and one useful - broadcast",
+			stored: []netip.AddrPort{local},
+			newEPs: []netip.AddrPort{local, stun, local2},
+			newType: []tailcfg.EndpointType{
+				tailcfg.EndpointLocal,
+				tailcfg.EndpointSTUN,
+				tailcfg.EndpointLocal,
+			},
+			want: true,
 		},
 		{
 			// Peers hold no endpoints for this node yet, and a

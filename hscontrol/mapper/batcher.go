@@ -191,7 +191,10 @@ func emptyMapResponse(resp *tailcfg.MapResponse) bool {
 //
 // TODO(kradalby): when the tailscale/tailscale#15660 compat goes (see
 // capver.CanOldCodeBeCleanedUp), set resp.PeersRemoved and return resp alone.
-func withRemovals(resp *tailcfg.MapResponse, removed []tailcfg.NodeID) []*tailcfg.MapResponse {
+func withRemovals(
+	resp *tailcfg.MapResponse,
+	removed []tailcfg.NodeID,
+) []*tailcfg.MapResponse {
 	var resps []*tailcfg.MapResponse
 
 	if len(removed) > 0 {
@@ -213,7 +216,11 @@ func handleNodeChange(nc nodeConnection, mapper *mapper, r change.Change) error 
 
 	nodeID := nc.nodeID()
 
-	log.Debug().Caller().Uint64(zf.NodeID, nodeID.Uint64()).Str(zf.Reason, r.Reason).Msg("node change processing started")
+	log.Debug().
+		Caller().
+		Uint64(zf.NodeID, nodeID.Uint64()).
+		Str(zf.Reason, r.Reason).
+		Msg("node change processing started")
 
 	resps, err := generateMapResponse(nc, mapper, r)
 	if err != nil {
@@ -265,7 +272,9 @@ var (
 	errConnectionClosed      = errors.New("connection channel already closed")
 	ErrInitialMapSendTimeout = errors.New("sending initial map: timeout")
 	ErrBatcherShuttingDown   = errors.New("batcher shutting down")
-	ErrConnectionSendTimeout = errors.New("timeout sending to channel (likely stale connection)")
+	ErrConnectionSendTimeout = errors.New(
+		"timeout sending to channel (likely stale connection)",
+	)
 )
 
 // Batcher batches and distributes map responses to connected nodes.
@@ -492,7 +501,9 @@ func (b *Batcher) RemoveNode(id types.NodeID, c chan<- *tailcfg.MapResponse) boo
 	// Remove specific connection
 	removed := nodeConn.removeConnectionByChannel(c)
 	if !removed {
-		nlog.Debug().Caller().Msg("removeNode: channel not found, connection already removed or invalid")
+		nlog.Debug().
+			Caller().
+			Msg("removeNode: channel not found, connection already removed or invalid")
 	}
 
 	// Check if node has any remaining active connections
@@ -506,7 +517,9 @@ func (b *Batcher) RemoveNode(id types.NodeID, c chan<- *tailcfg.MapResponse) boo
 
 	// No active connections - keep the node entry alive for rapid reconnections
 	// The node will get a fresh full map when it reconnects
-	nlog.Debug().Caller().Msg("node disconnected from batcher, keeping entry for rapid reconnection")
+	nlog.Debug().
+		Caller().
+		Msg("node disconnected from batcher, keeping entry for rapid reconnection")
 	nodeConn.markDisconnected()
 
 	return false
@@ -688,7 +701,8 @@ func (b *Batcher) worker(workerID int) {
 					}
 
 					err := nc.change(ch)
-					if errors.Is(err, errNoReadyConnections) || errors.Is(err, errConnectionBackpressure) {
+					if errors.Is(err, errNoReadyConnections) ||
+						errors.Is(err, errConnectionBackpressure) {
 						// Keep the unsent suffix ahead of newer pending changes.
 						// Older reconnect siblings can receive idempotent duplicates on retry.
 						retry = w.changes[i:]
@@ -921,7 +935,10 @@ func (b *Batcher) ConnectedMap() *xsync.Map[types.NodeID, bool] {
 
 // MapResponseFromChange queues work to generate a map response and waits for the result.
 // This allows synchronous map generation using the same worker pool.
-func (b *Batcher) MapResponseFromChange(id types.NodeID, ch change.Change) (*tailcfg.MapResponse, error) {
+func (b *Batcher) MapResponseFromChange(
+	id types.NodeID,
+	ch change.Change,
+) (*tailcfg.MapResponse, error) {
 	resultCh := make(chan workResult, 1)
 
 	// Queue the work with a result channel using the safe queueing method
@@ -932,7 +949,11 @@ func (b *Batcher) MapResponseFromChange(id types.NodeID, ch change.Change) (*tai
 	case result := <-resultCh:
 		return result.mapResponse, result.err
 	case <-b.done:
-		return nil, fmt.Errorf("%w while generating map response for node %d", ErrBatcherShuttingDown, id)
+		return nil, fmt.Errorf(
+			"%w while generating map response for node %d",
+			ErrBatcherShuttingDown,
+			id,
+		)
 	}
 }
 

@@ -254,7 +254,10 @@ func TestGrantsCompatPeerCapMap(t *testing.T) {
 					if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
 						t.Errorf(
 							"%s/%s/peer=%s: Peer.CapMap mismatch (-tailscale +headscale):\n%s",
-							tf.TestID, viewerName, peerName, diff,
+							tf.TestID,
+							viewerName,
+							peerName,
+							diff,
 						)
 					}
 				}
@@ -297,29 +300,44 @@ func testGrantSuccess(
 
 			wantRules := capture.PacketFilterRules
 
-			compatCheck(t, grantSkipReasons, tf.TestID+"/"+nodeName+"/filter", func() string {
-				gotRules := policyutil.ReduceFilterRules(
-					node.View(),
-					pol.compileFilterRulesForNode(users, node.View(), nodes.ViewSlice()),
-				)
+			compatCheck(
+				t,
+				grantSkipReasons,
+				tf.TestID+"/"+nodeName+"/filter",
+				func() string {
+					gotRules := policyutil.ReduceFilterRules(
+						node.View(),
+						pol.compileFilterRulesForNode(
+							users,
+							node.View(),
+							nodes.ViewSlice(),
+						),
+					)
 
-				pmRules, err := pm.FilterForNode(node.View())
-				if err != nil {
-					return err.Error()
-				}
+					pmRules, err := pm.FilterForNode(node.View())
+					if err != nil {
+						return err.Error()
+					}
 
-				var diffs []string
+					var diffs []string
 
-				if diff := cmp.Diff(wantRules, gotRules, opts...); diff != "" {
-					diffs = append(diffs, "filter rules mismatch (-tailscale +headscale):\n"+diff)
-				}
+					if diff := cmp.Diff(wantRules, gotRules, opts...); diff != "" {
+						diffs = append(
+							diffs,
+							"filter rules mismatch (-tailscale +headscale):\n"+diff,
+						)
+					}
 
-				if diff := cmp.Diff(wantRules, pmRules, opts...); diff != "" {
-					diffs = append(diffs, "policy manager filter rules mismatch (-tailscale +headscale):\n"+diff)
-				}
+					if diff := cmp.Diff(wantRules, pmRules, opts...); diff != "" {
+						diffs = append(
+							diffs,
+							"policy manager filter rules mismatch (-tailscale +headscale):\n"+diff,
+						)
+					}
 
-				return strings.Join(diffs, "\n")
-			})
+					return strings.Join(diffs, "\n")
+				},
+			)
 		})
 	}
 }

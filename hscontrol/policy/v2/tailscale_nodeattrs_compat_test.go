@@ -69,9 +69,17 @@ func buildNodeAttrsNodesFromCapture(
 			IPv6:      ptrAddr(nodeDef.IPv6),
 			Tags:      nodeDef.Tags,
 			Hostinfo: &tailcfg.Hostinfo{
-				RoutableIPs: parsePrefixes(t, nodeDef.Hostname+".RoutableIPs", nodeDef.RoutableIPs),
+				RoutableIPs: parsePrefixes(
+					t,
+					nodeDef.Hostname+".RoutableIPs",
+					nodeDef.RoutableIPs,
+				),
 			},
-			ApprovedRoutes: parsePrefixes(t, nodeDef.Hostname+".ApprovedRoutes", nodeDef.ApprovedRoutes),
+			ApprovedRoutes: parsePrefixes(
+				t,
+				nodeDef.Hostname+".ApprovedRoutes",
+				nodeDef.ApprovedRoutes,
+			),
 		}
 		autoID++
 
@@ -296,10 +304,17 @@ func testNodeAttrsSuccess(
 					capMapFromView(peer.CapMap()),
 				)
 
-				if diff := cmp.Diff(wantPeer, gotPeer, cmpopts.EquateEmpty()); diff != "" {
+				if diff := cmp.Diff(
+					wantPeer,
+					gotPeer,
+					cmpopts.EquateEmpty(),
+				); diff != "" {
 					t.Errorf(
 						"%s/%s/peer=%s: Peer.CapMap mismatch (-tailscale +headscale):\n%s",
-						tf.TestID, nodeName, peerName, diff,
+						tf.TestID,
+						nodeName,
+						peerName,
+						diff,
 					)
 				}
 			}
@@ -333,7 +348,9 @@ func noRoutes(types.NodeID) []netip.Prefix { return nil }
 // capMapFromView materialises a captured CapMap view into the
 // [tailcfg.NodeCapMap] shape headscale renders, so both sides of the
 // diff have the same concrete type.
-func capMapFromView(view views.MapSlice[nodecap.Cap, tailcfg.RawMessage]) tailcfg.NodeCapMap {
+func capMapFromView(
+	view views.MapSlice[nodecap.Cap, tailcfg.RawMessage],
+) tailcfg.NodeCapMap {
 	if view.Len() == 0 {
 		return nil
 	}

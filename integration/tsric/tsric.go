@@ -212,7 +212,11 @@ func New(
 
 		repo, tag, ok := strings.Cut(prebuiltImage, ":")
 		if !ok {
-			return nil, fmt.Errorf("tsric: invalid image format %q, expected repository:tag", prebuiltImage) //nolint:err113
+			//nolint:err113
+			return nil, fmt.Errorf(
+				"tsric: invalid image format %q, expected repository:tag",
+				prebuiltImage,
+			)
 		}
 
 		runOptions.Repository = repo
@@ -236,11 +240,17 @@ func New(
 		var buildArgs []docker.BuildArg
 
 		if t.repo != "" {
-			buildArgs = append(buildArgs, docker.BuildArg{Name: buildArgRepo, Value: t.repo})
+			buildArgs = append(
+				buildArgs,
+				docker.BuildArg{Name: buildArgRepo, Value: t.repo},
+			)
 		}
 
 		if t.ref != "" {
-			buildArgs = append(buildArgs, docker.BuildArg{Name: buildArgRef, Value: t.ref})
+			buildArgs = append(
+				buildArgs,
+				docker.BuildArg{Name: buildArgRef, Value: t.ref},
+			)
 		}
 
 		buildOptions := &dockertest.BuildOptions{
@@ -249,7 +259,10 @@ func New(
 			BuildArgs:  buildArgs,
 		}
 
-		log.Printf("Building tailscale-rs container %s from upstream (this may take a while for the first build)...", hostname)
+		log.Printf(
+			"Building tailscale-rs container %s from upstream (this may take a while for the first build)...",
+			hostname,
+		)
 
 		container, err = pool.BuildAndRunWithBuildOptions(
 			buildOptions,

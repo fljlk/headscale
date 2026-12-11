@@ -103,8 +103,12 @@ func TestRunTests(t *testing.T) {
 					"accept": ["tag:server:22"]
 				}]
 			}`,
-			wantPass:    false,
-			wantErrSub:  []string{"bob@headscale.net", "tag:server:22", "expected ALLOWED"},
+			wantPass: false,
+			wantErrSub: []string{
+				"bob@headscale.net",
+				"tag:server:22",
+				"expected ALLOWED",
+			},
 			wantNoErrIs: errPolicyTestsFailed,
 		},
 		{
@@ -170,8 +174,12 @@ func TestRunTests(t *testing.T) {
 					"deny": ["tag:server:22"]
 				}]
 			}`,
-			wantPass:    false,
-			wantErrSub:  []string{"alice@headscale.net", "tag:server:22", "expected DENIED"},
+			wantPass: false,
+			wantErrSub: []string{
+				"alice@headscale.net",
+				"tag:server:22",
+				"expected DENIED",
+			},
 			wantNoErrIs: errPolicyTestsFailed,
 		},
 		{
@@ -373,10 +381,21 @@ func TestRunTests(t *testing.T) {
 			}
 
 			require.Error(t, runErr, "tests should fail")
-			require.ErrorIs(t, runErr, tt.wantNoErrIs, "error should wrap errPolicyTestsFailed")
+			require.ErrorIs(
+				t,
+				runErr,
+				tt.wantNoErrIs,
+				"error should wrap errPolicyTestsFailed",
+			)
 
 			for _, sub := range tt.wantErrSub {
-				assert.Contains(t, runErr.Error(), sub, "rendered error should mention %q", sub)
+				assert.Contains(
+					t,
+					runErr.Error(),
+					sub,
+					"rendered error should mention %q",
+					sub,
+				)
 			}
 		})
 	}
@@ -529,7 +548,12 @@ func TestSetPolicyRejectsFailingTests(t *testing.T) {
 	require.Contains(t, err.Error(), "expected ALLOWED")
 
 	afterFilter, _ := pm.Filter()
-	require.Len(t, afterFilter, len(beforeFilter), "live filter must not change after a rejected SetPolicy")
+	require.Len(
+		t,
+		afterFilter,
+		len(beforeFilter),
+		"live filter must not change after a rejected SetPolicy",
+	)
 }
 
 // TestNewPolicyManagerSkipsTests asserts the boot path does not evaluate
@@ -615,8 +639,11 @@ func TestRunTestsEmptyProtoMatchesDefaultProtocols(t *testing.T) {
 	pm, err := NewPolicyManager([]byte(policy), users, nodes.ViewSlice())
 	require.NoError(t, err, "policy must parse and compile")
 
-	require.NoError(t, pm.RunTests(),
-		"empty-proto test must match a tcp-only grant rule (TCP is in the client default set)")
+	require.NoError(
+		t,
+		pm.RunTests(),
+		"empty-proto test must match a tcp-only grant rule (TCP is in the client default set)",
+	)
 }
 
 // TestPolicyTestResultsErrorsRendering checks the multi-line render layout
@@ -646,7 +673,12 @@ func TestPolicyTestResultsErrorsRendering(t *testing.T) {
 	}
 
 	// Lines should be newline-separated, not space-joined.
-	assert.Equal(t, 2, strings.Count(rendered, "\n")+1, "expected one line per failing assertion")
+	assert.Equal(
+		t,
+		2,
+		strings.Count(rendered, "\n")+1,
+		"expected one line per failing assertion",
+	)
 }
 
 // TestFailureBreakdownIsBounded pins that the rendered breakdown of
@@ -764,7 +796,11 @@ func TestStandIns(t *testing.T) {
 			require.Equal(t, users[i].ID, *n.UserID)
 			require.Equal(t, &users[i], n.User)
 		} else {
-			require.Equal(t, []string{[]string{"tag:t", "tag:u"}[i-len(users)]}, []string(n.Tags))
+			require.Equal(
+				t,
+				[]string{[]string{"tag:t", "tag:u"}[i-len(users)]},
+				[]string(n.Tags),
+			)
 			require.Nil(t, n.UserID, "tags own a tagged node")
 		}
 

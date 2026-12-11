@@ -294,7 +294,12 @@ func (r *approvalReplay) step(t *testing.T, step testcapture.Step) {
 		case "Running", "NeedsMachineAuth":
 			require.NotNil(t, m, "captured live client %s", alias)
 			require.NotNil(t, observed.Netmap, "captured live map %s", alias)
-			require.True(t, observed.Netmap.SelfNode.Valid(), "captured live self %s", alias)
+			require.True(
+				t,
+				observed.Netmap.SelfNode.Valid(),
+				"captured live self %s",
+				alias,
+			)
 
 			id := r.addresses[observed.Netmap.SelfNode.Addresses().At(0).Addr().String()]
 			require.NotEmpty(t, id, "captured self identity %s", alias)
@@ -762,20 +767,25 @@ func (r *approvalReplay) checkObserverPeers(
 		}
 	}
 
-	observer.client.WaitForCondition(t, "complete observer peer set", 5*time.Second, func(nm *netmap.NetworkMap) bool {
-		got := make(map[string]bool, len(nm.Peers))
-		for _, peer := range nm.Peers {
-			got[strconv.FormatInt(int64(peer.ID()), 10)] = true
-		}
+	observer.client.WaitForCondition(
+		t,
+		"complete observer peer set",
+		5*time.Second,
+		func(nm *netmap.NetworkMap) bool {
+			got := make(map[string]bool, len(nm.Peers))
+			for _, peer := range nm.Peers {
+				got[strconv.FormatInt(int64(peer.ID()), 10)] = true
+			}
 
-		if !maps.Equal(want, got) {
-			t.Logf("observer peers = %v, want %v", got, want)
+			if !maps.Equal(want, got) {
+				t.Logf("observer peers = %v, want %v", got, want)
 
-			return false
-		}
+				return false
+			}
 
-		return true
-	})
+			return true
+		},
+	)
 }
 
 func (r *approvalReplay) checkOffers(

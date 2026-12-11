@@ -16,7 +16,11 @@ import (
 	"tailscale.com/types/key"
 )
 
-func newConfirmRequest(t *testing.T, authID types.AuthID, formCSRF, cookieCSRF string) *http.Request {
+func newConfirmRequest(
+	t *testing.T,
+	authID types.AuthID,
+	formCSRF, cookieCSRF string,
+) *http.Request {
 	t.Helper()
 
 	form := strings.NewReader(registerConfirmCSRFCookie + "=" + formCSRF)
@@ -111,16 +115,22 @@ func TestRegisterConfirmHandler_AnswersTheValidatedRequest(t *testing.T) {
 	var swap sync.Once
 
 	gdb := app.state.DB().DB
-	require.NoError(t, gdb.Callback().Query().After("gorm:query").Register("swap_auth_request", func(tx *gorm.DB) {
-		if tx.Statement.Table != "users" {
-			return
-		}
+	require.NoError(
+		t,
+		gdb.Callback().
+			Query().
+			After("gorm:query").
+			Register("swap_auth_request", func(tx *gorm.DB) {
+				if tx.Statement.Table != "users" {
+					return
+				}
 
-		swap.Do(func() {
-			app.state.DeleteAuthCacheEntryForTest(authID)
-			assert.NoError(t, app.state.SetAuthCacheEntry(authID, replacement))
-		})
-	}))
+				swap.Do(func() {
+					app.state.DeleteAuthCacheEntryForTest(authID)
+					assert.NoError(t, app.state.SetAuthCacheEntry(authID, replacement))
+				})
+			}),
+	)
 	t.Cleanup(func() { _ = gdb.Callback().Query().Remove("swap_auth_request") })
 
 	rec := httptest.NewRecorder()
@@ -170,8 +180,14 @@ func TestRegisterConfirmReloadOfASpentLink(t *testing.T) {
 	user := app.state.CreateUserForTest("alice")
 
 	get := func(id types.AuthID) int {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/register/confirm/"+id.Raw(), nil)
-		req.AddCookie(&http.Cookie{Name: registerConfirmCSRFCookie, Value: "c"}) //nolint:gosec
+		req := httptest.NewRequestWithContext(
+			context.Background(),
+			http.MethodGet,
+			"/register/confirm/"+id.Raw(),
+			nil,
+		)
+		//nolint:gosec
+		req.AddCookie(&http.Cookie{Name: registerConfirmCSRFCookie, Value: "c"})
 
 		rctx := chi.NewRouteContext()
 		rctx.URLParams.Add("auth_id", id.Raw())
@@ -185,7 +201,9 @@ func TestRegisterConfirmReloadOfASpentLink(t *testing.T) {
 	pending := func() types.AuthID {
 		id := types.MustAuthID()
 		r := types.NewRegisterAuthRequest(&types.RegistrationData{Hostname: "h"})
-		r.SetPendingConfirmation(&types.PendingRegistrationConfirmation{UserID: user.ID, CSRF: "c"})
+		r.SetPendingConfirmation(
+			&types.PendingRegistrationConfirmation{UserID: user.ID, CSRF: "c"},
+		)
 		require.NoError(t, app.state.SetAuthCacheEntry(id, r))
 
 		return id

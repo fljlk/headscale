@@ -12,10 +12,16 @@ import (
 func TestGivenNameMapsToValidFQDNCheck(t *testing.T) {
 	cfg := &types.Config{DNSConfig: types.DNSConfig{BaseDomain: "example.com"}}
 
-	_, _, ok := givenNameMapsToValidFQDN.check((&types.Node{ID: 1, GivenName: "valid"}).View(), cfg)
+	_, _, ok := givenNameMapsToValidFQDN.check(
+		(&types.Node{ID: 1, GivenName: "valid"}).View(),
+		cfg,
+	)
 	require.True(t, ok, "a valid given name must pass the check")
 
-	problem, fixHint, ok := givenNameMapsToValidFQDN.check((&types.Node{ID: 7, GivenName: ""}).View(), cfg)
+	problem, fixHint, ok := givenNameMapsToValidFQDN.check(
+		(&types.Node{ID: 7, GivenName: ""}).View(),
+		cfg,
+	)
 	require.False(t, ok, "an empty given name must fail the check")
 	require.NotEmpty(t, problem)
 	require.Contains(t, fixHint, "set 7 --name", "fix hint must name the offending node")
@@ -81,7 +87,12 @@ func TestScanNodeHealthReportsInvalidNameWithoutMutating(t *testing.T) {
 	var badFinding *nodeHealthFinding
 
 	for i := range findings {
-		require.NotEqual(t, good.ID, findings[i].nodeID, "a valid node must not be reported")
+		require.NotEqual(
+			t,
+			good.ID,
+			findings[i].nodeID,
+			"a valid node must not be reported",
+		)
 
 		if findings[i].nodeID == bad.ID {
 			badFinding = &findings[i]
@@ -89,15 +100,24 @@ func TestScanNodeHealthReportsInvalidNameWithoutMutating(t *testing.T) {
 	}
 
 	require.NotNil(t, badFinding, "a node with an invalid name must be reported")
-	require.Contains(t, badFinding.fixHint, "--name", "finding must carry an actionable fix")
+	require.Contains(
+		t,
+		badFinding.fixHint,
+		"--name",
+		"finding must carry an actionable fix",
+	)
 
 	// Log-only: neither the scan nor boot may rewrite the stored name.
 	nv, ok := s.GetNodeByID(bad.ID)
 	require.True(t, ok)
 	require.Empty(t, nv.GivenName(), "boot scan must not mutate the stored name")
 
-	require.Equal(t, []NodeHealthProblem{{Code: "node_name_invalid", Nodes: []types.NodeID{bad.ID}}},
-		s.NodeHealthProblems(), "one problem per failing check, naming its nodes")
+	require.Equal(
+		t,
+		[]NodeHealthProblem{{Code: "node_name_invalid", Nodes: []types.NodeID{bad.ID}}},
+		s.NodeHealthProblems(),
+		"one problem per failing check, naming its nodes",
+	)
 }
 
 // TestBatchSetNodeHealthUnchangedSkipsWrite ensures asking for the health
@@ -127,7 +147,11 @@ func TestBatchSetNodeHealthUnchangedSkipsWrite(t *testing.T) {
 func TestNodeProblems(t *testing.T) {
 	s := &State{cfg: &types.Config{DNSConfig: types.DNSConfig{BaseDomain: "example.com"}}}
 
-	require.Equal(t, []string{}, s.NodeProblems((&types.Node{ID: 1, GivenName: "good"}).View()))
+	require.Equal(
+		t,
+		[]string{},
+		s.NodeProblems((&types.Node{ID: 1, GivenName: "good"}).View()),
+	)
 
 	far := time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC)
 	require.Equal(t, []string{"node_name_invalid", "node_expiry_invalid"},
@@ -135,6 +159,11 @@ func TestNodeProblems(t *testing.T) {
 
 	// With key expiry disabled the stored time is never sent, so it breaks
 	// nothing.
-	require.Equal(t, []string{},
-		s.NodeProblems((&types.Node{ID: 3, GivenName: "off", Expiry: &far, KeyExpiryDisabled: true}).View()))
+	require.Equal(
+		t,
+		[]string{},
+		s.NodeProblems(
+			(&types.Node{ID: 3, GivenName: "off", Expiry: &far, KeyExpiryDisabled: true}).View(),
+		),
+	)
 }

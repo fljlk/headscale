@@ -268,7 +268,13 @@ func (k *K3sInContainer) ensureBridgeNetfilter() {
 	} {
 		out, stderr, err := k.Execute([]string{shellBin, "-c", cmd})
 		if err != nil {
-			log.Printf("[k3s] %q failed: %v (stdout: %s, stderr: %s)", cmd, err, out, stderr)
+			log.Printf(
+				"[k3s] %q failed: %v (stdout: %s, stderr: %s)",
+				cmd,
+				err,
+				out,
+				stderr,
+			)
 		}
 	}
 }
@@ -325,7 +331,8 @@ func (k *K3sInContainer) WaitForRunning() error {
 		}
 
 		if !strings.Contains(out, "ok") {
-			return fmt.Errorf("k3s apiserver readyz returned %q", strings.TrimSpace(out)) //nolint:err113
+			//nolint:err113
+			return fmt.Errorf("k3s apiserver readyz returned %q", strings.TrimSpace(out))
 		}
 
 		// Wait for the node object to exist and be Ready before returning so
@@ -338,7 +345,8 @@ func (k *K3sInContainer) WaitForRunning() error {
 		}
 
 		if !strings.Contains(nodeOut, " Ready") {
-			return fmt.Errorf("k3s node not Ready yet: %q", strings.TrimSpace(nodeOut)) //nolint:err113
+			//nolint:err113
+			return fmt.Errorf("k3s node not Ready yet: %q", strings.TrimSpace(nodeOut))
 		}
 
 		return nil
@@ -386,7 +394,11 @@ func (k *K3sInContainer) waitForClusterDNS() error {
 			kubectlBin, "-n", kubeSystemNamespace, "get", "deployment", "coredns",
 		})
 		if err != nil {
-			return fmt.Errorf("coredns deployment not present yet (stderr: %s): %w", stderr, err)
+			return fmt.Errorf(
+				"coredns deployment not present yet (stderr: %s): %w",
+				stderr,
+				err,
+			)
 		}
 
 		return nil
@@ -400,7 +412,11 @@ func (k *K3sInContainer) waitForClusterDNS() error {
 		"deployment/coredns", "--timeout=150s",
 	})
 	if err != nil {
-		return fmt.Errorf("coredns did not become available (stderr: %s): %w", stderr, err)
+		return fmt.Errorf(
+			"coredns did not become available (stderr: %s): %w",
+			stderr,
+			err,
+		)
 	}
 
 	return k.pool.Retry(func() error {
@@ -490,7 +506,13 @@ func (k *K3sInContainer) DumpDiagnostics() {
 		label := strings.Join(c, " ")
 
 		if err != nil {
-			log.Printf("[k3s diag] %s failed: %v (stderr: %s)", label, err, dockertestutil.Redact(stderr))
+			log.Printf(
+				"[k3s diag] %s failed: %v (stderr: %s)",
+				label,
+				err,
+				dockertestutil.Redact(stderr),
+			)
+
 			continue
 		}
 
@@ -504,7 +526,11 @@ func (k *K3sInContainer) DumpDiagnostics() {
 // latest is cheap; the fallback keeps a broken release from breaking CI.
 func resolveHelmVersion() string {
 	req, err := http.NewRequestWithContext(
-		context.Background(), http.MethodGet, "https://get.helm.sh/helm-latest-version", nil)
+		context.Background(),
+		http.MethodGet,
+		"https://get.helm.sh/helm-latest-version",
+		nil,
+	)
 	if err != nil {
 		return helmVersionFallback
 	}
@@ -549,7 +575,12 @@ func fetchHelmBinary(version, goarch string) ([]byte, error) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: %s returned status %d", errHelmDownload, url, resp.StatusCode)
+		return nil, fmt.Errorf(
+			"%w: %s returned status %d",
+			errHelmDownload,
+			url,
+			resp.StatusCode,
+		)
 	}
 
 	gz, err := gzip.NewReader(resp.Body)

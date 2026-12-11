@@ -43,7 +43,9 @@ func serveHumaMux(mux http.Handler) http.HandlerFunc {
 	}
 }
 
-func (h *Headscale) createRouter(legacyAPI, tailscaleAPI, headscaleAPI http.Handler) *chi.Mux {
+func (h *Headscale) createRouter(
+	legacyAPI, tailscaleAPI, headscaleAPI http.Handler,
+) *chi.Mux {
 	r := chi.NewRouter()
 	r.Use(metrics.Collector(metrics.CollectorOpts{
 		Host:  false,
@@ -98,7 +100,10 @@ func (h *Headscale) createRouter(legacyAPI, tailscaleAPI, headscaleAPI http.Hand
 		r.HandleFunc("/derp", h.DERPServer.DERPHandler)
 		r.HandleFunc("/derp/probe", derpServer.DERPProbeHandler)
 		r.HandleFunc("/derp/latency-check", derpServer.DERPProbeHandler)
-		r.HandleFunc("/bootstrap-dns", derpServer.DERPBootstrapDNSHandler(h.state.DERPMap))
+		r.HandleFunc(
+			"/bootstrap-dns",
+			derpServer.DERPBootstrapDNSHandler(h.state.DERPMap),
+		)
 	}
 
 	// Auth is enforced inside each Huma mux per-operation, so the whole API
@@ -181,7 +186,13 @@ func socketHandler(legacyAPI, tailscaleAPI, headscaleAPI http.Handler) http.Hand
 	mux := http.NewServeMux()
 	mux.Handle("/api/v2/", apiv2.WithLocalTrust(tailscaleAPI))
 	// The bare path too: the catch-all would hand it to the legacy API.
-	local := requestID(middleware.RequestLogger(&zerologRequestLogger{})(apiv0.WithLocalTrust(headscaleAPI)))
+	local := requestID(
+		middleware.RequestLogger(
+			&zerologRequestLogger{},
+		)(
+			apiv0.WithLocalTrust(headscaleAPI),
+		),
+	)
 	mux.Handle(apiv0.Prefix, local)
 	mux.Handle(apiv0.Prefix+"/", local)
 	// TODO(0.33): remove with /api/v1.
@@ -200,7 +211,10 @@ func socketHandler(legacyAPI, tailscaleAPI, headscaleAPI http.Handler) http.Hand
 func requestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := rand.Text()[:12]
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), middleware.RequestIDKey, id)))
+		next.ServeHTTP(
+			w,
+			r.WithContext(context.WithValue(r.Context(), middleware.RequestIDKey, id)),
+		)
 	})
 }
 

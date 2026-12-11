@@ -336,9 +336,12 @@ func checkPrimariesProperties(
 		// Leaving the prefix unmapped is fine; moving it to an
 		// unhealthy router while a healthy one was there is not.
 		candidates := advertisersByPrefix[prefix]
-		anyHealthy := slices.ContainsFunc(approversByPrefix[prefix], func(n types.NodeID) bool {
-			return !m.unhealthy[n]
-		})
+		anyHealthy := slices.ContainsFunc(
+			approversByPrefix[prefix],
+			func(n types.NodeID) bool {
+				return !m.unhealthy[n]
+			},
+		)
 
 		if anyHealthy && m.unhealthy[owner] && owner != prevSnapshotPrimaries[prefix] {
 			rt.Fatalf(
@@ -545,7 +548,8 @@ func TestRapidPrimaryRoutes(t *testing.T) {
 
 				results := make(map[types.NodeID]bool, len(ids))
 				for i, id := range ids {
-					unhealthy := rapid.Bool().Draw(rt, fmt.Sprintf("batch_h_%d_%d", step, i))
+					unhealthy := rapid.Bool().
+						Draw(rt, fmt.Sprintf("batch_h_%d_%d", step, i))
 					results[id] = unhealthy
 				}
 

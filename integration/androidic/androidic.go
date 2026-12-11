@@ -152,7 +152,11 @@ func New(
 
 		repo, tag, ok := strings.Cut(prebuiltImage, ":")
 		if !ok {
-			return nil, fmt.Errorf("androidic: invalid image format %q, expected repository:tag", prebuiltImage) //nolint:err113
+			//nolint:err113
+			return nil, fmt.Errorf(
+				"androidic: invalid image format %q, expected repository:tag",
+				prebuiltImage,
+			)
 		}
 
 		runOptions.Repository = repo
@@ -160,7 +164,10 @@ func New(
 
 		container, err = pool.RunWithOptions(runOptions, hostConfig)
 	} else {
-		log.Printf("Building android emulator container %s (first build downloads the SDK)...", hostname)
+		log.Printf(
+			"Building android emulator container %s (first build downloads the SDK)...",
+			hostname,
+		)
 
 		container, err = pool.BuildAndRunWithBuildOptions(
 			&dockertest.BuildOptions{
@@ -174,7 +181,11 @@ func New(
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("androidic: could not start container %s: %w", hostname, err)
+		return nil, fmt.Errorf(
+			"androidic: could not start container %s: %w",
+			hostname,
+			err,
+		)
 	}
 
 	a.container = container
@@ -260,7 +271,9 @@ func poll[T any](timeout time.Duration, fn func() (T, error)) (T, error) {
 // process, granting runtime permissions and pre-approving VPN consent.
 func (a *AndroidInContainer) Install(apk string) error {
 	if strings.HasPrefix(apk, "http://") || strings.HasPrefix(apk, "https://") {
-		_, stderr, err := a.Execute([]string{"curl", "-fsSL", "--retry", "3", "-o", apkPath, apk})
+		_, stderr, err := a.Execute(
+			[]string{"curl", "-fsSL", "--retry", "3", "-o", apkPath, apk},
+		)
 		if err != nil {
 			return fmt.Errorf("downloading APK %s: %w: %s", apk, err, stderr)
 		}
@@ -305,7 +318,13 @@ func (a *AndroidInContainer) SetManagedConfig(config map[string]string) error {
 		return fmt.Errorf("%w: dpm: %s", errHelperFailed, out)
 	}
 
-	args := []string{"am", "broadcast", "-n", helperRestrict, "--include-stopped-packages"}
+	args := []string{
+		"am",
+		"broadcast",
+		"-n",
+		helperRestrict,
+		"--include-stopped-packages",
+	}
 	for k, v := range config {
 		args = append(args, "--es", k, v)
 	}
@@ -384,7 +403,8 @@ func (a *AndroidInContainer) installHelper() error {
 
 	out, stderr, err := a.Execute([]string{"adb", "install", "-r", helperAPKPath})
 	if err != nil || !strings.Contains(out, "Success") {
-		return fmt.Errorf("installing helper: %w: %s %s", err, out, stderr) //nolint:err113
+		//nolint:err113
+		return fmt.Errorf("installing helper: %w: %s %s", err, out, stderr)
 	}
 
 	a.helperInstalled = true
@@ -414,8 +434,16 @@ func (a *AndroidInContainer) SetNetwork(on bool) error {
 // through the app's public USE_EXIT_NODE intent, as automation apps do.
 func (a *AndroidInContainer) UseExitNode(name string) error {
 	_, err := a.Shell(
-		"am", "broadcast", "-a", Package+".USE_EXIT_NODE",
-		"-n", Package+"/.IPNReceiver", "--include-stopped-packages", "--es", "exitNode", name,
+		"am",
+		"broadcast",
+		"-a",
+		Package+".USE_EXIT_NODE",
+		"-n",
+		Package+"/.IPNReceiver",
+		"--include-stopped-packages",
+		"--es",
+		"exitNode",
+		name,
 	)
 
 	return err
@@ -431,7 +459,8 @@ func (a *AndroidInContainer) FindFile(name string) (string, error) {
 
 	out, err := a.Shell(fmt.Sprintf(
 		"f=$(find /sdcard/ /data/media/ /data/data/%s/ -name %q 2>/dev/null | head -n1); [ -n \"$f\" ] && cat \"$f\"",
-		Package, name,
+		Package,
+		name,
 	))
 	if err != nil {
 		return "", fmt.Errorf("%w: %s", errFileNotFound, name)
@@ -624,7 +653,9 @@ func (a *AndroidInContainer) pushCA(caPEM []byte) (string, error) {
 		return "", err
 	}
 
-	_, stderr, err := a.Execute([]string{"adb", "push", "/tmp/" + name, "/data/local/tmp/" + name})
+	_, stderr, err := a.Execute(
+		[]string{"adb", "push", "/tmp/" + name, "/data/local/tmp/" + name},
+	)
 	if err != nil {
 		return "", fmt.Errorf("pushing CA: %w: %s", err, stderr)
 	}
@@ -635,7 +666,9 @@ func (a *AndroidInContainer) pushCA(caPEM []byte) (string, error) {
 // root restarts adbd as root, retrying while adbd is still restarting.
 func (a *AndroidInContainer) root() error {
 	_, err := poll(30*time.Second, func() (struct{}, error) {
-		_, stderr, err := a.Execute([]string{"sh", "-c", "adb root && adb wait-for-device"})
+		_, stderr, err := a.Execute(
+			[]string{"sh", "-c", "adb root && adb wait-for-device"},
+		)
 		if err != nil {
 			return struct{}{}, fmt.Errorf("adb root: %w: %s", err, stderr)
 		}
@@ -655,7 +688,14 @@ func (a *AndroidInContainer) Launch() error {
 		return err
 	}
 
-	_, err = a.Shell("monkey", "-p", Package, "-c", "android.intent.category.LAUNCHER", "1")
+	_, err = a.Shell(
+		"monkey",
+		"-p",
+		Package,
+		"-c",
+		"android.intent.category.LAUNCHER",
+		"1",
+	)
 
 	return err
 }
@@ -812,12 +852,17 @@ func (a *AndroidInContainer) WaitForMatch(re *regexp.Regexp) (string, error) {
 // HasText reports whether a node whose text or content-desc equals label is
 // currently on screen.
 func (a *AndroidInContainer) HasText(label string) (bool, error) {
-	_, ok, err := a.findNode(func(n uiNode) bool { return n.Text == label || n.Desc == label })
+	_, ok, err := a.findNode(
+		func(n uiNode) bool { return n.Text == label || n.Desc == label },
+	)
 
 	return ok, err
 }
 
-func (a *AndroidInContainer) waitFor(what string, match func(uiNode) bool) (uiNode, error) {
+func (a *AndroidInContainer) waitFor(
+	what string,
+	match func(uiNode) bool,
+) (uiNode, error) {
 	n, err := poll(uiPollTimeout, func() (uiNode, error) {
 		root, err := a.dumpTree()
 		if err != nil {
@@ -864,7 +909,10 @@ func (a *AndroidInContainer) tapNode(n uiNode) error {
 
 // Tap waits for a node whose text or content-desc equals label and taps it.
 func (a *AndroidInContainer) Tap(label string) error {
-	n, err := a.waitFor(label, func(n uiNode) bool { return n.Text == label || n.Desc == label })
+	n, err := a.waitFor(
+		label,
+		func(n uiNode) bool { return n.Text == label || n.Desc == label },
+	)
 	if err != nil {
 		return err
 	}
@@ -940,7 +988,10 @@ func (a *AndroidInContainer) InForeground(pkg string) (bool, error) {
 
 // WaitForBrowser waits until Chrome is in the foreground.
 func (a *AndroidInContainer) WaitForBrowser() error {
-	_, err := a.waitFor("browser", func(n uiNode) bool { return n.Pkg == "com.android.chrome" })
+	_, err := a.waitFor(
+		"browser",
+		func(n uiNode) bool { return n.Pkg == "com.android.chrome" },
+	)
 
 	return err
 }
@@ -957,7 +1008,13 @@ func (a *AndroidInContainer) Shell(args ...string) (string, error) {
 	stdout, stderr, err := a.Execute(append([]string{"adb", "shell"}, args...))
 	if err != nil {
 		// The args may carry an auth key (LoginHook, a managed config).
-		return stdout, dockertestutil.Redactf(err, "adb shell %v: %v: %s", args, err, stderr)
+		return stdout, dockertestutil.Redactf(
+			err,
+			"adb shell %v: %v: %s",
+			args,
+			err,
+			stderr,
+		)
 	}
 
 	return stdout, nil
@@ -1013,7 +1070,12 @@ func (a *AndroidInContainer) Shutdown() (string, string, error) {
 
 		logcat, _, err := a.Execute([]string{"adb", "logcat", "-d", "-b", "all"})
 		if err == nil {
-			_ = os.WriteFile(path.Join(logBasePath, a.hostname+".logcat.log"), []byte(logcat), 0o644) //nolint:gosec
+			//nolint:gosec
+			_ = os.WriteFile(
+				path.Join(logBasePath, a.hostname+".logcat.log"),
+				[]byte(logcat),
+				0o644,
+			)
 		}
 	}
 
@@ -1041,7 +1103,9 @@ func (a *AndroidInContainer) Execute(
 	options ...dockertestutil.ExecuteCommandOption,
 ) (string, string, error) {
 	if len(options) == 0 {
-		options = []dockertestutil.ExecuteCommandOption{dockertestutil.ExecuteCommandTimeout(adbTimeout)}
+		options = []dockertestutil.ExecuteCommandOption{
+			dockertestutil.ExecuteCommandTimeout(adbTimeout),
+		}
 	}
 
 	return dockertestutil.ExecuteCommand(a.container, command, []string{}, options...)

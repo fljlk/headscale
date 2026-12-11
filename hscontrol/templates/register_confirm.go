@@ -63,7 +63,10 @@ func RegisterConfirm(info RegisterConfirmInfo) *elem.Element {
 		{"Hostname", elem.Text(info.Hostname)},
 		{"OS", elem.Text(cmp.Or(info.OS, "(unknown)"))},
 		{"Machine key", Code(elem.Text(info.MachineKey))},
-		{"Existing node", elem.Text(cmp.Or(info.ExistingNode, "None, this is a new device"))},
+		{
+			"Existing node",
+			elem.Text(cmp.Or(info.ExistingNode, "None, this is a new device")),
+		},
 	}
 	if len(info.Tags) > 0 {
 		rows = append(rows,

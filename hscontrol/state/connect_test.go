@@ -188,8 +188,12 @@ func TestConnectDisconnectSubnetRouterEmitsPolicyChangeNotFull(t *testing.T) {
 			"subnet router must still drive a runtime peer recompute")
 
 		for _, c := range cs {
-			assert.Falsef(t, c.IsFull(),
-				"subnet router recompute must be a PolicyChange, not a full update: %q", c.Reason)
+			assert.Falsef(
+				t,
+				c.IsFull(),
+				"subnet router recompute must be a PolicyChange, not a full update: %q",
+				c.Reason,
+			)
 		}
 	}
 
@@ -251,7 +255,12 @@ func TestReconnectWhileOnlineAnnouncesNothing(t *testing.T) {
 // emits the offline notifications). Fails the test if the node is
 // still online after releasing as many sessions as Connect calls could
 // plausibly have acquired.
-func drainSessions(t *testing.T, s *State, nodeID types.NodeID, epoch uint64) []change.Change {
+func drainSessions(
+	t *testing.T,
+	s *State,
+	nodeID types.NodeID,
+	epoch uint64,
+) []change.Change {
 	t.Helper()
 
 	// Arbitrary upper bound: comfortably above the number of Connect
@@ -355,14 +364,22 @@ func TestExpiredNodeSessionAccounting(t *testing.T) {
 
 			node, _, err = s.SetNodeExpiry(id, expiry)
 			require.NoError(t, err)
-			require.True(t, node.IsOnline().Get(), "restoring a key with a live session restores online state")
+			require.True(
+				t,
+				node.IsOnline().Get(),
+				"restoring a key with a live session restores online state",
+			)
 			require.Equal(t, 1, node.ActiveSessions())
 
 			_, err = s.Disconnect(id, first)
 			require.NoError(t, err)
 			node, _, err = s.SetNodeExpiry(id, expiry)
 			require.NoError(t, err)
-			require.False(t, node.IsOnline().Get(), "restoring expiry cannot connect a disconnected node")
+			require.False(
+				t,
+				node.IsOnline().Get(),
+				"restoring expiry cannot connect a disconnected node",
+			)
 			require.Zero(t, node.ActiveSessions())
 		})
 	}

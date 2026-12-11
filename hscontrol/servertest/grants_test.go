@@ -467,8 +467,11 @@ func TestGrantPolicies(t *testing.T) { //nolint:gocyclo
 			}
 		}
 
-		assert.True(t, foundDriveOrSharer,
-			"PacketFilter should contain CapMatch with cap/drive or cap/drive-sharer from grant")
+		assert.True(
+			t,
+			foundDriveOrSharer,
+			"PacketFilter should contain CapMatch with cap/drive or cap/drive-sharer from grant",
+		)
 
 		// Verify c2 also has both kinds of rules.
 		nm2 := c2.Netmap()
@@ -763,9 +766,12 @@ func TestGrantViaSubnetFilterRules(t *testing.T) {
 		}
 	}
 
-	assert.True(t, foundSubnetDst,
+	assert.True(
+		t,
+		foundSubnetDst,
 		"router PacketFilter should contain destination rules for via-steered subnet 10.0.0.0/24; "+
-			"without per-node filter compilation for via grants, these rules are missing")
+			"without per-node filter compilation for via grants, these rules are missing",
+	)
 }
 
 // TestGrantViaSubnetBroaderDstFilterRules verifies that a via grant
@@ -880,9 +886,12 @@ func TestGrantViaSubnetBroaderDstFilterRules(t *testing.T) {
 		}
 	}
 
-	assert.True(t, foundBroaderDst,
+	assert.True(
+		t,
+		foundBroaderDst,
 		"router PacketFilter should contain destination rules for the broader grant dst 10.0.0.0/8; "+
-			"the via gate requires advertised-route overlap, and the emitted prefix is the dst")
+			"the via gate requires advertised-route overlap, and the emitted prefix is the dst",
+	)
 }
 
 // TestGrantViaExitNodeNoFilterRules verifies wire-format SaaS compat:
@@ -1142,14 +1151,17 @@ func TestGrantViaTwoExitGrantsWithACL(t *testing.T) {
 		srv.App.Change(routeChange)
 	}
 
-	laptop.WaitForCondition(t, "alice-laptop sees exit-a and exit-b as exit nodes, not exit-c",
+	laptop.WaitForCondition(
+		t,
+		"alice-laptop sees exit-a and exit-b as exit nodes, not exit-c",
 		15*time.Second,
 		func(nm *netmap.NetworkMap) bool {
 			_, seesC := peerByHostname(nm, "exit-c")
 
 			return peerOffersExit("exit-a")(nm) && peerOffersExit("exit-b")(nm) &&
 				seesC && !peerOffersExit("exit-c")(nm)
-		})
+		},
+	)
 }
 
 // hasCapMatches returns true if any Match in the slice contains a
@@ -1298,7 +1310,8 @@ func TestGrantViaSubnetFailover(t *testing.T) {
 				srv.App.Change(change.PolicyChange())
 			case "expired":
 				// The routers are tagged, so expiry is turned on with it.
-				_, c, err := srv.State().ExpireNodeAt(router1ID, time.Now().Add(-time.Minute))
+				_, c, err := srv.State().
+					ExpireNodeAt(router1ID, time.Now().Add(-time.Minute))
 				require.NoError(t, err)
 				srv.App.Change(c)
 			}
@@ -1328,9 +1341,13 @@ func TestGrantViaSubnetFailover(t *testing.T) {
 
 			clients["client"].WaitForCondition(t, "route settles on "+want,
 				30*time.Second, func(nm *netmap.NetworkMap) bool {
-					router1Online := slices.ContainsFunc(nm.Peers, func(p tailcfg.NodeView) bool {
-						return p.Hostinfo().Hostname() == "router-1" && p.Online().Get()
-					})
+					router1Online := slices.ContainsFunc(
+						nm.Peers,
+						func(p tailcfg.NodeView) bool {
+							return p.Hostinfo().Hostname() == "router-1" &&
+								p.Online().Get()
+						},
+					)
 
 					return router1Online && onlyHolder(want)(nm)
 				})

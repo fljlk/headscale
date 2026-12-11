@@ -74,13 +74,25 @@ func TestSelector(t *testing.T) {
 		{name: "explicit selection", only: "flake,gomod", area: "flake", want: true},
 		{name: "not selected", only: "flake", area: "gomod"},
 		{name: "skip wins over selection", only: "flake", skip: "flake", area: "flake"},
-		{name: "whitespace tolerated", only: " flake , gomod ", area: "gomod", want: true},
+		{
+			name: "whitespace tolerated",
+			only: " flake , gomod ",
+			area: "gomod",
+			want: true,
+		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			if got := selector(test.only, test.skip)(test.area); got != test.want {
-				t.Errorf("selector(%q, %q)(%q) = %v, want %v", test.only, test.skip, test.area, got, test.want)
+				t.Errorf(
+					"selector(%q, %q)(%q) = %v, want %v",
+					test.only,
+					test.skip,
+					test.area,
+					got,
+					test.want,
+				)
 			}
 		})
 	}

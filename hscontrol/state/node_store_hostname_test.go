@@ -100,7 +100,10 @@ func TestPutNodeBumpCutsLabelToFitSuffix(t *testing.T) {
 
 	got := make([]string, 0, 12)
 	for id := range types.NodeID(12) {
-		got = append(got, store.PutNode(createTestNode(id+1, 1, "alice", long)).GivenName())
+		got = append(
+			got,
+			store.PutNode(createTestNode(id+1, 1, "alice", long)).GivenName(),
+		)
 	}
 
 	require.Equal(t, long, got[0])
@@ -145,7 +148,12 @@ func TestPutNodeIdempotentKeepsLabel(t *testing.T) {
 	require.Equal(t, "laptop", first.GivenName())
 
 	second := store.PutNode(n)
-	require.Equal(t, "laptop", second.GivenName(), "re-put of same node must not bump its own label")
+	require.Equal(
+		t,
+		"laptop",
+		second.GivenName(),
+		"re-put of same node must not bump its own label",
+	)
 }
 
 // TestUpdateNodeBumpsOnCollision asserts that UpdateNode also runs
@@ -184,7 +192,8 @@ func TestConcurrentPutNodeSameGivenNameAllUnique(t *testing.T) {
 	results := make(chan string, N)
 	for id := range N {
 		wg.Go(func() {
-			n := createTestNode(types.NodeID(id+1), 1, "alice", "laptop") //nolint:gosec // test ids
+			//nolint:gosec // test ids
+			n := createTestNode(types.NodeID(id+1), 1, "alice", "laptop")
 
 			view := store.PutNode(n)
 			results <- view.GivenName()
@@ -281,7 +290,13 @@ func TestSetGivenNameRejectsInvalid(t *testing.T) {
 
 	for _, bad := range []string{"Joe's Mac", "has space", "-leading", "trailing-", "", "dot.in.label"} {
 		_, err := store.SetGivenName(1, bad)
-		require.ErrorIsf(t, err, ErrGivenNameInvalid, "label %q must reject as invalid", bad)
+		require.ErrorIsf(
+			t,
+			err,
+			ErrGivenNameInvalid,
+			"label %q must reject as invalid",
+			bad,
+		)
 	}
 }
 
@@ -320,10 +335,30 @@ func TestPutNodeGivenNameBumpFitsDNSLabel(t *testing.T) {
 		holders  int
 		want     string
 	}{
-		{name: "short base keeps full base", hostname: "laptop", holders: 1, want: "laptop-1"},
-		{name: "max length base trimmed for one digit suffix", hostname: maxLabel, holders: 1, want: strings.Repeat("a", 61) + "-1"},
-		{name: "max length base trimmed for two digit suffix", hostname: maxLabel, holders: 10, want: strings.Repeat("a", 60) + "-10"},
-		{name: "hyphen left at cut point is stripped", hostname: strings.Repeat("a", 60) + "-bb", holders: 1, want: strings.Repeat("a", 60) + "-1"},
+		{
+			name:     "short base keeps full base",
+			hostname: "laptop",
+			holders:  1,
+			want:     "laptop-1",
+		},
+		{
+			name:     "max length base trimmed for one digit suffix",
+			hostname: maxLabel,
+			holders:  1,
+			want:     strings.Repeat("a", 61) + "-1",
+		},
+		{
+			name:     "max length base trimmed for two digit suffix",
+			hostname: maxLabel,
+			holders:  10,
+			want:     strings.Repeat("a", 60) + "-10",
+		},
+		{
+			name:     "hyphen left at cut point is stripped",
+			hostname: strings.Repeat("a", 60) + "-bb",
+			holders:  1,
+			want:     strings.Repeat("a", 60) + "-1",
+		},
 	}
 
 	for _, tt := range tests {
@@ -334,10 +369,13 @@ func TestPutNodeGivenNameBumpFitsDNSLabel(t *testing.T) {
 			defer store.Stop()
 
 			for id := range tt.holders {
-				store.PutNode(createTestNode(types.NodeID(id+1), 1, "alice", tt.hostname)) //nolint:gosec // test ids
+				//nolint:gosec // test ids
+				store.PutNode(createTestNode(types.NodeID(id+1), 1, "alice", tt.hostname))
 			}
 
-			got := store.PutNode(createTestNode(types.NodeID(tt.holders+1), 1, "alice", tt.hostname)).GivenName() //nolint:gosec // test ids
+			//nolint:gosec // test ids
+			got := store.PutNode(createTestNode(types.NodeID(tt.holders+1), 1, "alice", tt.hostname)).
+				GivenName()
 
 			require.Equal(t, tt.want, got)
 			require.NoError(t, dnsname.ValidLabel(got))
@@ -356,13 +394,48 @@ func TestIsAutoDerivedGivenName(t *testing.T) {
 	}{
 		{name: "sanitised hostname", given: "laptop", hostname: "laptop", want: true},
 		{name: "short bump", given: "laptop-1", hostname: "laptop", want: true},
-		{name: "signed suffix is not a generated name", given: "laptop-+1", hostname: "laptop", want: false},
-		{name: "trimmed max length bump", given: strings.Repeat("a", 61) + "-1", hostname: maxLabel, want: true},
-		{name: "hyphen trimmed at cut point", given: strings.Repeat("a", 60) + "-1", hostname: strings.Repeat("a", 60) + "-bb", want: true},
-		{name: "legacy hyphen kept at cut point", given: strings.Repeat("a", 60) + "--1", hostname: strings.Repeat("a", 60) + "-bb", want: true},
-		{name: "zero padded suffix is not a generated name", given: "laptop-01", hostname: "laptop", want: false},
-		{name: "admin name with repeated hyphen", given: "laptop--1", hostname: "laptop", want: false},
-		{name: "trimmed prefix with mismatched suffix length", given: strings.Repeat("a", 61) + "-10", hostname: maxLabel, want: false},
+		{
+			name:     "signed suffix is not a generated name",
+			given:    "laptop-+1",
+			hostname: "laptop",
+			want:     false,
+		},
+		{
+			name:     "trimmed max length bump",
+			given:    strings.Repeat("a", 61) + "-1",
+			hostname: maxLabel,
+			want:     true,
+		},
+		{
+			name:     "hyphen trimmed at cut point",
+			given:    strings.Repeat("a", 60) + "-1",
+			hostname: strings.Repeat("a", 60) + "-bb",
+			want:     true,
+		},
+		{
+			name:     "legacy hyphen kept at cut point",
+			given:    strings.Repeat("a", 60) + "--1",
+			hostname: strings.Repeat("a", 60) + "-bb",
+			want:     true,
+		},
+		{
+			name:     "zero padded suffix is not a generated name",
+			given:    "laptop-01",
+			hostname: "laptop",
+			want:     false,
+		},
+		{
+			name:     "admin name with repeated hyphen",
+			given:    "laptop--1",
+			hostname: "laptop",
+			want:     false,
+		},
+		{
+			name:     "trimmed prefix with mismatched suffix length",
+			given:    strings.Repeat("a", 61) + "-10",
+			hostname: maxLabel,
+			want:     false,
+		},
 		{name: "admin rename", given: "workstation", hostname: "laptop", want: false},
 	}
 

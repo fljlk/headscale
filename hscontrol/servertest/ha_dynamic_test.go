@@ -21,7 +21,11 @@ import (
 
 // hasPeerPrimaryRoute reports whether the viewer's current [netmap.NetworkMap]
 // lists route as a PrimaryRoute on the peer with the given hostname.
-func hasPeerPrimaryRoute(nm *netmap.NetworkMap, peerHost string, route netip.Prefix) bool {
+func hasPeerPrimaryRoute(
+	nm *netmap.NetworkMap,
+	peerHost string,
+	route netip.Prefix,
+) bool {
 	if nm == nil {
 		return false
 	}
@@ -128,7 +132,11 @@ func TestHAFailover_OfflineMovesRouteInOneFrame(t *testing.T) {
 			offline := known && !online
 
 			if p.Hostinfo().Hostname() == "dyn-offline-r1" && offline {
-				assert.False(t, hasPeerPrimaryRoute(nm, "dyn-offline-r1", route), "a netmap holds an offline primary")
+				assert.False(
+					t,
+					hasPeerPrimaryRoute(nm, "dyn-offline-r1", route),
+					"a netmap holds an offline primary",
+				)
 			}
 		}
 	}

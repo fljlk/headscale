@@ -115,7 +115,15 @@ func TestAPIv2DeviceApproval(t *testing.T) {
 		taggedRequest.Capabilities.Devices.Create.Tags = []string{"tag:ci"}
 		tagged, err := oauth.Keys().CreateAuthKey(ctx, taggedRequest)
 		require.NoError(t, err)
-		taggedDUT := approvalClient(t, srv, owner, sdk, "sdk-oauth-pending", tagged.Key, false)
+		taggedDUT := approvalClient(
+			t,
+			srv,
+			owner,
+			sdk,
+			"sdk-oauth-pending",
+			tagged.Key,
+			false,
+		)
 		taggedID := strconv.FormatInt(int64(taggedDUT.Netmap().SelfNode.ID()), 10)
 		nodeKey := taggedDUT.Netmap().SelfNode.Key()
 
@@ -123,10 +131,13 @@ func TestAPIv2DeviceApproval(t *testing.T) {
 		preapproved, err := oauth.Keys().CreateAuthKey(ctx, taggedRequest)
 		require.NoError(t, err)
 		require.True(t, preapproved.Capabilities.Devices.Create.Preauthorized)
-		require.NoError(t, taggedDUT.Relogin(ctx, preapproved.Key, true, &tailcfg.Hostinfo{
-			BackendLogID: "servertest-" + taggedDUT.Name,
-			Hostname:     taggedDUT.Name,
-		}))
+		require.NoError(
+			t,
+			taggedDUT.Relogin(ctx, preapproved.Key, true, &tailcfg.Hostinfo{
+				BackendLogID: "servertest-" + taggedDUT.Name,
+				Hostname:     taggedDUT.Name,
+			}),
+		)
 		requireApprovalClient(t, sdk, taggedDUT, taggedID, true)
 		require.NotEqual(t, nodeKey, taggedDUT.Netmap().SelfNode.Key())
 
@@ -219,7 +230,11 @@ func TestAPIv2DeviceApproval(t *testing.T) {
 			requireApprovalMode(t, sdk, true)
 
 			// A configuration that mirrors the server applies.
-			approvalTFWrite(t, tf, approvalTFKeys+strings.Replace(approvalTFSettings, "false", "true", 1))
+			approvalTFWrite(
+				t,
+				tf,
+				approvalTFKeys+strings.Replace(approvalTFSettings, "false", "true", 1),
+			)
 			approvalTFApply(tf)
 			tf.assertNoDrift()
 

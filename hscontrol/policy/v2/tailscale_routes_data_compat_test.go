@@ -97,7 +97,11 @@ func buildRoutesUsersAndNodes(
 		users = types.Users{
 			{ID: 1, Name: "kratail2tid", Email: "kratail2tid@example.com"},
 			{ID: 2, Name: "kristoffer", Email: "kristoffer@example.com"},
-			{ID: 3, Name: "monitorpasskeykradalby", Email: "monitorpasskeykradalby@example.com"},
+			{
+				ID:    3,
+				Name:  "monitorpasskeykradalby",
+				Email: "monitorpasskeykradalby@example.com",
+			},
 		}
 	}
 
@@ -359,13 +363,18 @@ func TestRoutesCompat(t *testing.T) {
 						cmpopts.EquateEmpty(),
 					)
 
-					compatCheck(t, routesSkipReasons, tf.TestID+"/"+nodeName+"/filter", func() string {
-						return cmp.Diff(
-							expandFilterDestinationRanges(t, wantRules),
-							expandFilterDestinationRanges(t, gotRules),
-							opts...,
-						)
-					})
+					compatCheck(
+						t,
+						routesSkipReasons,
+						tf.TestID+"/"+nodeName+"/filter",
+						func() string {
+							return cmp.Diff(
+								expandFilterDestinationRanges(t, wantRules),
+								expandFilterDestinationRanges(t, gotRules),
+								opts...,
+							)
+						},
+					)
 				})
 			}
 		})
@@ -373,7 +382,10 @@ func TestRoutesCompat(t *testing.T) {
 }
 
 // Expand ranges per destination so ports, protocols, rule boundaries and duplicates stay intact.
-func expandFilterDestinationRanges(t *testing.T, rules []tailcfg.FilterRule) []tailcfg.FilterRule {
+func expandFilterDestinationRanges(
+	t *testing.T,
+	rules []tailcfg.FilterRule,
+) []tailcfg.FilterRule {
 	t.Helper()
 
 	expanded := slices.Clone(rules)
@@ -801,8 +813,12 @@ func TestRoutesCompatPeerVisibility(t *testing.T) {
 							if err != nil {
 								// DstPorts.IP can be a bare IP without /prefix.
 								addr, addrErr := netip.ParseAddr(dp.IP)
-								require.NoErrorf(t, addrErr,
-									"golden DstPorts.IP %q unparseable as prefix or addr", dp.IP)
+								require.NoErrorf(
+									t,
+									addrErr,
+									"golden DstPorts.IP %q unparseable as prefix or addr",
+									dp.IP,
+								)
 
 								prefix = netip.PrefixFrom(addr, addr.BitLen())
 							}
@@ -1045,7 +1061,12 @@ func TestRoutesCompatReduceRoutes(t *testing.T) {
 						}
 
 						set, err := util.ParseIPSet(dp.IP, nil)
-						require.NoErrorf(t, err, "golden DstPorts.IP %q unparseable", dp.IP)
+						require.NoErrorf(
+							t,
+							err,
+							"golden DstPorts.IP %q unparseable",
+							dp.IP,
+						)
 
 						for _, prefix := range set.Prefixes() {
 							if !slices.Contains(dstPrefixes, prefix) {
@@ -1104,7 +1125,10 @@ func TestRoutesCompatReduceRoutes(t *testing.T) {
 
 						// Check if viewer matches THIS rule's sources.
 						if !slices.ContainsFunc(nv.IPs(), srcSet.Contains) &&
-							!slices.ContainsFunc(nv.SubnetRoutes(), srcSet.OverlapsPrefix) {
+							!slices.ContainsFunc(
+								nv.SubnetRoutes(),
+								srcSet.OverlapsPrefix,
+							) {
 							continue
 						}
 
@@ -1667,8 +1691,18 @@ func TestRoutesCompatPeerAllowedIPs(t *testing.T) {
 
 						wantAllowedIPs := nmPeer.AllowedIPs().AsSlice()
 
-						want = append(want, fmt.Sprintf("%s: %v", peerName, prefixStrings(wantAllowedIPs)))
-						got = append(got, fmt.Sprintf("%s: %v", peerName, prefixStrings(gotAllowedIPs)))
+						want = append(
+							want,
+							fmt.Sprintf(
+								"%s: %v",
+								peerName,
+								prefixStrings(wantAllowedIPs),
+							),
+						)
+						got = append(
+							got,
+							fmt.Sprintf("%s: %v", peerName, prefixStrings(gotAllowedIPs)),
+						)
 					}
 
 					compatCheck(t, routesSkipReasons, key,
@@ -1722,7 +1756,12 @@ func TestRoutesCompatPeerMap(t *testing.T) {
 				}
 
 				viewer := findNodeByGivenName(nodes, viewerName)
-				require.NotNilf(t, viewer, "golden node %s not found in topology", viewerName)
+				require.NotNilf(
+					t,
+					viewer,
+					"golden node %s not found in topology",
+					viewerName,
+				)
 
 				key := tf.TestID + "/" + viewerName + "/peers"
 				if notCompared(routesNotCompared, key) {
@@ -1808,7 +1847,10 @@ func TestRoutesCompatPeerCapMap(t *testing.T) {
 					if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
 						t.Errorf(
 							"%s/%s/peer=%s: Peer.CapMap mismatch (-tailscale +headscale):\n%s",
-							tf.TestID, viewerName, peerName, diff,
+							tf.TestID,
+							viewerName,
+							peerName,
+							diff,
 						)
 					}
 				}
@@ -1890,17 +1932,20 @@ func TestCapturesAgreeOnRoutes(t *testing.T) {
 
 	var files []string
 
-	err := filepath.WalkDir("testdata", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
+	err := filepath.WalkDir(
+		"testdata",
+		func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
 
-		if !d.IsDir() && filepath.Ext(path) == ".hujson" {
-			files = append(files, path)
-		}
+			if !d.IsDir() && filepath.Ext(path) == ".hujson" {
+				files = append(files, path)
+			}
 
-		return nil
-	})
+			return nil
+		},
+	)
 	require.NoError(t, err)
 	require.NotEmpty(t, files)
 
@@ -1925,23 +1970,44 @@ func TestCapturesAgreeOnRoutes(t *testing.T) {
 			assert.Empty(t, c.CaptureError, "the capture tool reported a failure")
 
 			if len(c.Captures) == 0 {
-				require.Truef(t, slices.ContainsFunc(c.Steps, func(s testcapture.Step) bool { return s.Name == "validate" }),
-					"no node was captured and no step says that was the intent")
+				require.Truef(
+					t,
+					slices.ContainsFunc(
+						c.Steps,
+						func(s testcapture.Step) bool { return s.Name == "validate" },
+					),
+					"no node was captured and no step says that was the intent",
+				)
 				t.Skip("validation only, no node was asked for its state")
 			}
 
-			assert.Len(t, c.Captures, len(c.Topology.Nodes), "captures against the topology")
+			assert.Len(
+				t,
+				c.Captures,
+				len(c.Topology.Nodes),
+				"captures against the topology",
+			)
 
 			if !c.Error {
 				for name, topo := range c.Topology.Nodes {
-					assert.Subsetf(t, topo.ApprovedRoutes, tagApprovedRoutes(t, c.Input.FullPolicy, topo),
-						"%s: the policy approves routes the capture does not", name)
+					assert.Subsetf(
+						t,
+						topo.ApprovedRoutes,
+						tagApprovedRoutes(t, c.Input.FullPolicy, topo),
+						"%s: the policy approves routes the capture does not",
+						name,
+					)
 				}
 			}
 
 			for name, topo := range c.Topology.Nodes {
 				node, captured := c.Captures[name]
-				if !assert.Truef(t, captured, "%s is in the topology but was not captured", name) {
+				if !assert.Truef(
+					t,
+					captured,
+					"%s is in the topology but was not captured",
+					name,
+				) {
 					continue
 				}
 
@@ -1950,19 +2016,37 @@ func TestCapturesAgreeOnRoutes(t *testing.T) {
 					continue
 				}
 
-				assert.ElementsMatchf(t, topo.ApprovedRoutes, routes(node.Netmap.SelfNode),
-					"%s: approved routes against its own netmap", name)
+				assert.ElementsMatchf(
+					t,
+					topo.ApprovedRoutes,
+					routes(node.Netmap.SelfNode),
+					"%s: approved routes against its own netmap",
+					name,
+				)
 
 				// The lag check below reads the filter, which is read apart
 				// from the netmap.
-				assert.Emptyf(t, cmp.Diff(node.PacketFilterRules, node.Netmap.PacketFilterRules.AsSlice(), append(cmpOptions(), cmpopts.EquateEmpty())...),
-					"%s: its filter against the one in its netmap", name)
+				assert.Emptyf(
+					t,
+					cmp.Diff(
+						node.PacketFilterRules,
+						node.Netmap.PacketFilterRules.AsSlice(),
+						append(cmpOptions(), cmpopts.EquateEmpty())...),
+					"%s: its filter against the one in its netmap",
+					name,
+				)
 
 				for _, peer := range node.Netmap.Peers {
 					peerName := peer.ComputedName()
 
 					owner, known := c.Topology.Nodes[peerName]
-					if !assert.Truef(t, known, "%s has a peer outside the topology: %s", name, peerName) {
+					if !assert.Truef(
+						t,
+						known,
+						"%s has a peer outside the topology: %s",
+						name,
+						peerName,
+					) {
 						continue
 					}
 
@@ -1972,7 +2056,14 @@ func TestCapturesAgreeOnRoutes(t *testing.T) {
 
 					// A policy can hide a route, but not one the filters use.
 					for _, route := range routesViewerMustSee(t, node, c.Captures[peerName], owner, c.Topology) {
-						assert.Containsf(t, seen, route, "%s lags: %s holds a route the filters give it", name, peerName)
+						assert.Containsf(
+							t,
+							seen,
+							route,
+							"%s lags: %s holds a route the filters give it",
+							name,
+							peerName,
+						)
 					}
 				}
 			}
@@ -1983,7 +2074,11 @@ func TestCapturesAgreeOnRoutes(t *testing.T) {
 // tagApprovedRoutes lists the routes node advertises that policy's
 // autoApprovers grant to one of its tags. It reads the policy itself, so that
 // the capture check does not lean on the approval code the replays test.
-func tagApprovedRoutes(t *testing.T, policy string, node testcapture.TopologyNode) []string {
+func tagApprovedRoutes(
+	t *testing.T,
+	policy string,
+	node testcapture.TopologyNode,
+) []string {
 	t.Helper()
 
 	std, err := hujson.Standardize([]byte(policy))
@@ -1999,7 +2094,10 @@ func tagApprovedRoutes(t *testing.T, policy string, node testcapture.TopologyNod
 	require.NoError(t, json.Unmarshal(std, &pol))
 
 	hasTag := func(approvers []string) bool {
-		return slices.ContainsFunc(approvers, func(a string) bool { return slices.Contains(node.Tags, a) })
+		return slices.ContainsFunc(
+			approvers,
+			func(a string) bool { return slices.Contains(node.Tags, a) },
+		)
 	}
 
 	var out []string
@@ -2014,7 +2112,9 @@ func tagApprovedRoutes(t *testing.T, policy string, node testcapture.TopologyNod
 			pfx, err := netip.ParsePrefix(covering)
 			require.NoError(t, err)
 
-			if route.Bits() > 0 && pfx.Bits() <= route.Bits() && pfx.Contains(route.Addr()) && hasTag(approvers) {
+			if route.Bits() > 0 && pfx.Bits() <= route.Bits() &&
+				pfx.Contains(route.Addr()) &&
+				hasTag(approvers) {
 				approved = true
 			}
 		}
@@ -2068,21 +2168,36 @@ func routesViewerMustSee(
 		}
 
 		if route.Bits() == 0 || approvers > 1 || tsaddr.CGNATRange().Overlaps(route) ||
-			tsaddr.TailscaleULARange().Overlaps(route) || tsaddr.CGNATRange().Contains(route.Addr().Unmap()) {
+			tsaddr.TailscaleULARange().
+				Overlaps(route) ||
+			tsaddr.CGNATRange().Contains(route.Addr().Unmap()) {
 			continue
 		}
 
-		admitted := slices.ContainsFunc(owner.PacketFilterRules, func(rule tailcfg.FilterRule) bool {
-			return slices.ContainsFunc(viewer.Netmap.SelfNode.Addresses().AsSlice(), func(addr netip.Prefix) bool {
-				return overlaps(rule.SrcIPs, addr)
-			}) && slices.ContainsFunc(rule.DstPorts, func(dst tailcfg.NetPortRange) bool {
-				return overlaps([]string{dst.IP}, route)
-			})
-		})
+		admitted := slices.ContainsFunc(
+			owner.PacketFilterRules,
+			func(rule tailcfg.FilterRule) bool {
+				return slices.ContainsFunc(
+					viewer.Netmap.SelfNode.Addresses().AsSlice(),
+					func(addr netip.Prefix) bool {
+						return overlaps(rule.SrcIPs, addr)
+					},
+				) &&
+					slices.ContainsFunc(
+						rule.DstPorts,
+						func(dst tailcfg.NetPortRange) bool {
+							return overlaps([]string{dst.IP}, route)
+						},
+					)
+			},
+		)
 
-		sourced := slices.ContainsFunc(viewer.PacketFilterRules, func(rule tailcfg.FilterRule) bool {
-			return !slices.Contains(rule.SrcIPs, "*") && overlaps(rule.SrcIPs, route)
-		})
+		sourced := slices.ContainsFunc(
+			viewer.PacketFilterRules,
+			func(rule tailcfg.FilterRule) bool {
+				return !slices.Contains(rule.SrcIPs, "*") && overlaps(rule.SrcIPs, route)
+			},
+		)
 
 		if admitted || sourced {
 			out = append(out, approved)
@@ -2110,7 +2225,10 @@ func TestRoutesViewerMustSee(t *testing.T) {
 	}
 
 	allow := func(src, dst string) tailcfg.FilterRule {
-		return tailcfg.FilterRule{SrcIPs: []string{src}, DstPorts: []tailcfg.NetPortRange{{IP: dst, Ports: tailcfg.PortRangeAny}}}
+		return tailcfg.FilterRule{
+			SrcIPs:   []string{src},
+			DstPorts: []tailcfg.NetPortRange{{IP: dst, Ports: tailcfg.PortRangeAny}},
+		}
 	}
 
 	tests := []struct {
@@ -2122,22 +2240,30 @@ func TestRoutesViewerMustSee(t *testing.T) {
 		want     []string
 	}{
 		{
-			name:     "the router's filter admits the viewer",
-			viewer:   viewer(),
-			owner:    testcapture.Node{PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, route)}},
+			name:   "the router's filter admits the viewer",
+			viewer: viewer(),
+			owner: testcapture.Node{
+				PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, route)},
+			},
 			approved: []string{route},
 			want:     []string{route},
 		},
 		{
-			name:     "the router's filter admits someone else",
-			viewer:   viewer(),
-			owner:    testcapture.Node{PacketFilterRules: []tailcfg.FilterRule{allow("100.64.0.2", route)}},
+			name:   "the router's filter admits someone else",
+			viewer: viewer(),
+			owner: testcapture.Node{
+				PacketFilterRules: []tailcfg.FilterRule{allow("100.64.0.2", route)},
+			},
 			approved: []string{route},
 		},
 		{
-			name:     "the router's filter admits the viewer elsewhere",
-			viewer:   viewer(),
-			owner:    testcapture.Node{PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, "10.99.0.0/16")}},
+			name:   "the router's filter admits the viewer elsewhere",
+			viewer: viewer(),
+			owner: testcapture.Node{
+				PacketFilterRules: []tailcfg.FilterRule{
+					allow(viewerAddr, "10.99.0.0/16"),
+				},
+			},
 			approved: []string{route},
 		},
 		{
@@ -2152,28 +2278,40 @@ func TestRoutesViewerMustSee(t *testing.T) {
 			approved: []string{route},
 		},
 		{
-			name:     "two routers hold it, so only the primary shows it",
-			viewer:   viewer(),
-			owner:    testcapture.Node{PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, route)}},
+			name:   "two routers hold it, so only the primary shows it",
+			viewer: viewer(),
+			owner: testcapture.Node{
+				PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, route)},
+			},
 			approved: []string{route},
 			others:   1,
 		},
 		{
-			name:     "exit routes are not subnet routes",
-			viewer:   viewer(),
-			owner:    testcapture.Node{PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, "*")}},
+			name:   "exit routes are not subnet routes",
+			viewer: viewer(),
+			owner: testcapture.Node{
+				PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, "*")},
+			},
 			approved: []string{"0.0.0.0/0", "::/0"},
 		},
 		{
-			name:     "a route inside the tailnet's range",
-			viewer:   viewer(),
-			owner:    testcapture.Node{PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, "100.64.0.11/32")}},
+			name:   "a route inside the tailnet's range",
+			viewer: viewer(),
+			owner: testcapture.Node{
+				PacketFilterRules: []tailcfg.FilterRule{
+					allow(viewerAddr, "100.64.0.11/32"),
+				},
+			},
 			approved: []string{"100.64.0.11/32"},
 		},
 		{
-			name:     "an IPv4-mapped route inside the tailnet's range",
-			viewer:   viewer(),
-			owner:    testcapture.Node{PacketFilterRules: []tailcfg.FilterRule{allow(viewerAddr, "::ffff:100.64.0.11/128")}},
+			name:   "an IPv4-mapped route inside the tailnet's range",
+			viewer: viewer(),
+			owner: testcapture.Node{
+				PacketFilterRules: []tailcfg.FilterRule{
+					allow(viewerAddr, "::ffff:100.64.0.11/128"),
+				},
+			},
 			approved: []string{"::ffff:100.64.0.11/128"},
 		},
 		{
@@ -2187,13 +2325,19 @@ func TestRoutesViewerMustSee(t *testing.T) {
 			t.Parallel()
 
 			owner := testcapture.TopologyNode{ApprovedRoutes: tt.approved}
-			topo := testcapture.Topology{Nodes: map[string]testcapture.TopologyNode{"owner": owner}}
+			topo := testcapture.Topology{
+				Nodes: map[string]testcapture.TopologyNode{"owner": owner},
+			}
 
 			for i := range tt.others {
 				topo.Nodes[fmt.Sprintf("other-%d", i)] = owner
 			}
 
-			assert.Equal(t, tt.want, routesViewerMustSee(t, tt.viewer, tt.owner, owner, topo))
+			assert.Equal(
+				t,
+				tt.want,
+				routesViewerMustSee(t, tt.viewer, tt.owner, owner, topo),
+			)
 		})
 	}
 }
@@ -2218,13 +2362,33 @@ func TestTagApprovedRoutes(t *testing.T) {
 		node testcapture.TopologyNode
 		want []string
 	}{
-		{"a wider approver covers it", node([]string{"10.33.0.0/16"}, "tag:router"), []string{"10.33.0.0/16"}},
+		{
+			"a wider approver covers it",
+			node([]string{"10.33.0.0/16"}, "tag:router"),
+			[]string{"10.33.0.0/16"},
+		},
 		{"another tag", node([]string{"10.33.0.0/16"}, "tag:other"), nil},
-		{"a route the approver does not cover", node([]string{"172.16.0.0/12"}, "tag:router"), nil},
-		{"a route wider than the approver", node([]string{"10.0.0.0/7"}, "tag:router"), nil},
+		{
+			"a route the approver does not cover",
+			node([]string{"172.16.0.0/12"}, "tag:router"),
+			nil,
+		},
+		{
+			"a route wider than the approver",
+			node([]string{"10.0.0.0/7"}, "tag:router"),
+			nil,
+		},
 		{"a user approver is out of scope", node([]string{"192.168.0.0/24"}), nil},
-		{"exit routes need the exit approver", node([]string{"0.0.0.0/0", "::/0"}, "tag:exit"), []string{"0.0.0.0/0", "::/0"}},
-		{"a route approver does not approve exit", node([]string{"0.0.0.0/0"}, "tag:router"), nil},
+		{
+			"exit routes need the exit approver",
+			node([]string{"0.0.0.0/0", "::/0"}, "tag:exit"),
+			[]string{"0.0.0.0/0", "::/0"},
+		},
+		{
+			"a route approver does not approve exit",
+			node([]string{"0.0.0.0/0"}, "tag:router"),
+			nil,
+		},
 	}
 
 	for _, tt := range tests {

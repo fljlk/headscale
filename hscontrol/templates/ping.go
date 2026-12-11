@@ -121,7 +121,12 @@ func connectedNodeList(nodes []ConnectedNode) *elem.Element {
 	items := make([]elem.Node, 0, len(nodes))
 
 	for _, n := range nodes {
-		label := fmt.Sprintf("%s (ID: %d, %s)", n.Hostname, n.ID, strings.Join(n.IPs, ", "))
+		label := fmt.Sprintf(
+			"%s (ID: %d, %s)",
+			n.Hostname,
+			n.ID,
+			strings.Join(n.IPs, ", "),
+		)
 		href := fmt.Sprintf("/debug/ping?node=%d", n.ID)
 
 		items = append(items, elem.Li(nil, A(href, elem.Text(label))))

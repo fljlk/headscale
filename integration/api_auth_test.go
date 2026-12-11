@@ -82,7 +82,12 @@ func TestAPIAuthenticationBypass(t *testing.T) {
 	t.Run("HTTP_NoAuthHeader", func(t *testing.T) {
 		// Test 1: Request without any Authorization header
 		// Expected: Should return 401 with ONLY "Unauthorized" text, no user data
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, apiURL, nil)
+		req, err := http.NewRequestWithContext(
+			context.Background(),
+			http.MethodGet,
+			apiURL,
+			nil,
+		)
 		require.NoError(t, err)
 
 		resp, err := client.Do(req)
@@ -111,10 +116,18 @@ func TestAPIAuthenticationBypass(t *testing.T) {
 
 		// If we can unmarshal JSON and it contains "users", that's the bypass
 		if jsonErr == nil {
-			assert.NotContains(t, jsonCheck, "users",
-				"SECURITY ISSUE: Response should NOT contain 'users' data when unauthorized")
-			assert.NotContains(t, jsonCheck, "user",
-				"SECURITY ISSUE: Response should NOT contain 'user' data when unauthorized")
+			assert.NotContains(
+				t,
+				jsonCheck,
+				"users",
+				"SECURITY ISSUE: Response should NOT contain 'users' data when unauthorized",
+			)
+			assert.NotContains(
+				t,
+				jsonCheck,
+				"user",
+				"SECURITY ISSUE: Response should NOT contain 'user' data when unauthorized",
+			)
 		}
 
 		// Additional check: response should not contain "user1", "user2", "user3"
@@ -127,14 +140,24 @@ func TestAPIAuthenticationBypass(t *testing.T) {
 
 		// Response should be minimal, just "Unauthorized"
 		// Allow some variation in response format but body should be small
-		assert.Less(t, len(bodyStr), 100,
-			"SECURITY ISSUE: Unauthorized response body should be minimal, got: %s", bodyStr)
+		assert.Less(
+			t,
+			len(bodyStr),
+			100,
+			"SECURITY ISSUE: Unauthorized response body should be minimal, got: %s",
+			bodyStr,
+		)
 	})
 
 	t.Run("HTTP_InvalidAuthHeader", func(t *testing.T) {
 		// Test 2: Request with invalid Authorization header (missing "Bearer " prefix)
 		// Expected: Should return 401 with ONLY "Unauthorized" text, no user data
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, apiURL, nil)
+		req, err := http.NewRequestWithContext(
+			context.Background(),
+			http.MethodGet,
+			apiURL,
+			nil,
+		)
 		require.NoError(t, err)
 		req.Header.Set("Authorization", "InvalidToken")
 
@@ -168,7 +191,12 @@ func TestAPIAuthenticationBypass(t *testing.T) {
 		// Test 3: Request with Bearer prefix but invalid token
 		// Expected: Should return 401 with ONLY "Unauthorized" text, no user data
 		// Note: Both malformed and properly formatted invalid tokens should return 401
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, apiURL, nil)
+		req, err := http.NewRequestWithContext(
+			context.Background(),
+			http.MethodGet,
+			apiURL,
+			nil,
+		)
 		require.NoError(t, err)
 		req.Header.Set("Authorization", "Bearer invalid-token-12345")
 
@@ -201,7 +229,12 @@ func TestAPIAuthenticationBypass(t *testing.T) {
 	t.Run("HTTP_ValidAPIKey", func(t *testing.T) {
 		// Test 4: Request with valid API key
 		// Expected: Should return 200 with user data (this is the authorized case)
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, apiURL, nil)
+		req, err := http.NewRequestWithContext(
+			context.Background(),
+			http.MethodGet,
+			apiURL,
+			nil,
+		)
 		require.NoError(t, err)
 		req.Header.Set("Authorization", "Bearer "+validAPIKey)
 
@@ -326,8 +359,13 @@ func TestAPIAuthenticationBypassCurl(t *testing.T) {
 			"SECURITY ISSUE: Should not leak user data")
 
 		// Response should be small (just "Unauthorized")
-		assert.Less(t, len(responseBody), 100,
-			"SECURITY ISSUE: Unauthorized response should be minimal, got: %s", responseBody)
+		assert.Less(
+			t,
+			len(responseBody),
+			100,
+			"SECURITY ISSUE: Unauthorized response should be minimal, got: %s",
+			responseBody,
+		)
 	})
 
 	t.Run("Curl_InvalidAuth", func(t *testing.T) {
@@ -463,7 +501,10 @@ func TestRemoteCLIAuthenticationBypass(t *testing.T) {
 
 	// Get the remote HTTP API endpoint as host:port; the CLI dials it over TLS
 	// with --insecure to skip verification of the test certificate.
-	remoteAddr := strings.TrimPrefix(strings.TrimPrefix(headscale.GetEndpoint(), "https://"), "http://")
+	remoteAddr := strings.TrimPrefix(
+		strings.TrimPrefix(headscale.GetEndpoint(), "https://"),
+		"http://",
+	)
 
 	t.Run("Remote_NoAPIKey", func(t *testing.T) {
 		// Test 1: Try to use CLI without API key (should fail)
@@ -471,8 +512,12 @@ func TestRemoteCLIAuthenticationBypass(t *testing.T) {
 		// the CLI should fail immediately
 		_, err := headscale.Execute(
 			[]string{
-				"sh", "-c",
-				fmt.Sprintf("HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_INSECURE=true headscale users list --output json 2>&1", remoteAddr),
+				"sh",
+				"-c",
+				fmt.Sprintf(
+					"HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_INSECURE=true headscale users list --output json 2>&1",
+					remoteAddr,
+				),
 			},
 		)
 
@@ -485,8 +530,12 @@ func TestRemoteCLIAuthenticationBypass(t *testing.T) {
 		// Test 2: Try to use CLI with invalid API key (should fail with auth error)
 		output, err := headscale.Execute(
 			[]string{
-				"sh", "-c",
-				fmt.Sprintf("HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_API_KEY=invalid-key-12345 HEADSCALE_CLI_INSECURE=true headscale users list --output json 2>&1", remoteAddr),
+				"sh",
+				"-c",
+				fmt.Sprintf(
+					"HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_API_KEY=invalid-key-12345 HEADSCALE_CLI_INSECURE=true headscale users list --output json 2>&1",
+					remoteAddr,
+				),
 			},
 		)
 
@@ -509,8 +558,13 @@ func TestRemoteCLIAuthenticationBypass(t *testing.T) {
 		// Test 3: Use CLI with valid API key (should succeed)
 		output, err := headscale.Execute(
 			[]string{
-				"sh", "-c",
-				fmt.Sprintf("HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_API_KEY=%s HEADSCALE_CLI_INSECURE=true headscale users list --output json", remoteAddr, validAPIKey),
+				"sh",
+				"-c",
+				fmt.Sprintf(
+					"HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_API_KEY=%s HEADSCALE_CLI_INSECURE=true headscale users list --output json",
+					remoteAddr,
+					validAPIKey,
+				),
 			},
 		)
 
@@ -537,8 +591,13 @@ func TestRemoteCLIAuthenticationBypass(t *testing.T) {
 		// whoami says the CLI is connected as the API key.
 		output, err = headscale.Execute(
 			[]string{
-				"sh", "-c",
-				fmt.Sprintf("HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_API_KEY=%s HEADSCALE_CLI_INSECURE=true headscale api whoami --output json", remoteAddr, validAPIKey),
+				"sh",
+				"-c",
+				fmt.Sprintf(
+					"HEADSCALE_CLI_ADDRESS=%s HEADSCALE_CLI_API_KEY=%s HEADSCALE_CLI_INSECURE=true headscale api whoami --output json",
+					remoteAddr,
+					validAPIKey,
+				),
 			},
 		)
 		require.NoError(t, err)
@@ -592,7 +651,10 @@ func TestCLIWithConfigAuthenticationBypass(t *testing.T) {
 
 	// Remote HTTP API endpoint as host:port; the CLI dials it over TLS with
 	// insecure verification skipped for the test certificate.
-	remoteAddr := strings.TrimPrefix(strings.TrimPrefix(headscale.GetEndpoint(), "https://"), "http://")
+	remoteAddr := strings.TrimPrefix(
+		strings.TrimPrefix(headscale.GetEndpoint(), "https://"),
+		"http://",
+	)
 
 	// Create a config file for testing
 	configWithoutKey := fmt.Sprintf(`
@@ -640,13 +702,17 @@ cli:
 
 	t.Run("CLI_Config_InvalidAPIKey", func(t *testing.T) {
 		// Create config file with invalid API key
-		err := headscale.WriteFile("/tmp/config_invalid_key.yaml", []byte(configWithInvalidKey))
+		err := headscale.WriteFile(
+			"/tmp/config_invalid_key.yaml",
+			[]byte(configWithInvalidKey),
+		)
 		require.NoError(t, err)
 
 		// Try to use CLI with invalid API key
 		output, err := headscale.Execute(
 			[]string{
-				"sh", "-c",
+				"sh",
+				"-c",
 				"headscale --config /tmp/config_invalid_key.yaml users list --output json 2>&1",
 			},
 		)
@@ -668,7 +734,10 @@ cli:
 
 	t.Run("CLI_Config_ValidAPIKey", func(t *testing.T) {
 		// Create config file with valid API key
-		err := headscale.WriteFile("/tmp/config_valid_key.yaml", []byte(configWithValidKey))
+		err := headscale.WriteFile(
+			"/tmp/config_valid_key.yaml",
+			[]byte(configWithValidKey),
+		)
 		require.NoError(t, err)
 
 		// Use CLI with valid API key

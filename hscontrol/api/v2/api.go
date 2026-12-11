@@ -203,7 +203,10 @@ func authMiddleware(api huma.API, b Backend) func(huma.Context, func(huma.Contex
 				return
 			}
 
-			if want, ok := requiredScope(ctx.Operation()); ok && !scope.Grants(scope.Parse(at.Scopes), want) {
+			if want, ok := requiredScope(
+				ctx.Operation(),
+			); ok &&
+				!scope.Grants(scope.Parse(at.Scopes), want) {
 				refusal := scopeRefusal(scope.Parse(at.Scopes), want)
 				_ = huma.WriteErr(api, ctx, refusal.GetStatus(), refusal.Error())
 
@@ -321,7 +324,9 @@ func requireScope(op huma.Operation, s scope.Scope) huma.Operation {
 
 	op.Extensions["x-required-scope"] = string(s)
 
-	note := "Requires the `" + string(s) + "` OAuth scope (an admin API key is all-access)."
+	note := "Requires the `" + string(
+		s,
+	) + "` OAuth scope (an admin API key is all-access)."
 	if op.Description == "" {
 		op.Description = note
 	} else {

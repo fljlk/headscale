@@ -96,7 +96,8 @@ func TestCompiledTestContainer(t *testing.T) {
 	t.Setenv("HEADSCALE_INTEGRATION_GO_BUILD_CACHE", "/unused/build")
 
 	binary := filepath.Join(t.TempDir(), "integration.test")
-	require.NoError(t, os.WriteFile(binary, []byte("test executable"), 0o700)) //nolint:gosec // The fixture must be executable to validate --test-binary.
+	//nolint:gosec // The fixture must be executable to validate --test-binary.
+	require.NoError(t, os.WriteFile(binary, []byte("test executable"), 0o700))
 	config := RunConfig{
 		TestPattern: "^TestAutoApproveMultiNetwork/webauth-user.*$",
 		TestBinary:  binary,
@@ -113,23 +114,28 @@ func TestCompiledTestContainer(t *testing.T) {
 	}
 
 	requests := make(chan createRequest, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var request createRequest
+	server := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var request createRequest
 
-		err := json.NewDecoder(r.Body).Decode(&request)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
+			err := json.NewDecoder(r.Body).Decode(&request)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
 
-		requests <- request
+			requests <- request
 
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write([]byte(`{"Id":"test-runner","Warnings":[]}`))
-	}))
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"Id":"test-runner","Warnings":[]}`))
+		}),
+	)
 	t.Cleanup(server.Close)
-	cli, err := client.NewClientWithOpts(client.WithHost(server.URL), client.WithVersion("1.44"))
+	cli, err := client.NewClientWithOpts(
+		client.WithHost(server.URL),
+		client.WithVersion("1.44"),
+	)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, cli.Close()) })
 
@@ -167,7 +173,20 @@ func TestSourceTestCommand(t *testing.T) {
 	config := RunConfig{
 		TestPattern: "^TestHeadscale$", GoVersion: "1.27.0", Timeout: time.Minute,
 	}
-	assert.Equal(t, []string{"go", "test", "./...", "-run", "^TestHeadscale$", "-timeout", "1m0s", "-v"}, buildTestCommand(&config))
+	assert.Equal(
+		t,
+		[]string{
+			"go",
+			"test",
+			"./...",
+			"-run",
+			"^TestHeadscale$",
+			"-timeout",
+			"1m0s",
+			"-v",
+		},
+		buildTestCommand(&config),
+	)
 	assert.Equal(t, "golang:1.27.0", testRunnerImage(&config))
 
 	config.TestBinary = "/integration.test"
@@ -188,30 +207,35 @@ func TestStreamAndWaitDrainsFinalOutput(t *testing.T) {
 
 	waitSent := make(chan struct{})
 	releaseLogs := make(chan struct{})
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case strings.HasSuffix(r.URL.Path, "/logs"):
-			w.Header().Set("Content-Type", "application/vnd.docker.raw-stream")
-			w.WriteHeader(http.StatusOK)
-			_ = http.NewResponseController(w).Flush()
+	server := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/logs"):
+				w.Header().Set("Content-Type", "application/vnd.docker.raw-stream")
+				w.WriteHeader(http.StatusOK)
+				_ = http.NewResponseController(w).Flush()
 
-			select {
-			case <-releaseLogs:
-				_, _ = w.Write([]byte("--- PASS: TestExample (0.01s)\nPASS\n"))
-			case <-r.Context().Done():
+				select {
+				case <-releaseLogs:
+					_, _ = w.Write([]byte("--- PASS: TestExample (0.01s)\nPASS\n"))
+				case <-r.Context().Done():
+				}
+			case strings.HasSuffix(r.URL.Path, "/wait"):
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"StatusCode":0}`))
+				_ = http.NewResponseController(w).Flush()
+
+				close(waitSent)
+			default:
+				http.NotFound(w, r)
 			}
-		case strings.HasSuffix(r.URL.Path, "/wait"):
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"StatusCode":0}`))
-			_ = http.NewResponseController(w).Flush()
-
-			close(waitSent)
-		default:
-			http.NotFound(w, r)
-		}
-	}))
+		}),
+	)
 	t.Cleanup(server.Close)
-	cli, err := client.NewClientWithOpts(client.WithHost(server.URL), client.WithVersion("1.44"))
+	cli, err := client.NewClientWithOpts(
+		client.WithHost(server.URL),
+		client.WithVersion("1.44"),
+	)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, cli.Close()) })
 

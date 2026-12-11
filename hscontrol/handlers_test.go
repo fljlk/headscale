@@ -270,22 +270,34 @@ func TestHttpUserError(t *testing.T) {
 		wantNotContain string
 	}{
 		{
-			name:           "forbidden_renders_authorization_message",
-			err:            NewHTTPError(http.StatusForbidden, "csrf token mismatch", nil),
+			name: "forbidden_renders_authorization_message",
+			err: NewHTTPError(
+				http.StatusForbidden,
+				"csrf token mismatch",
+				nil,
+			),
 			wantCode:       http.StatusForbidden,
 			wantContains:   "You are not authorized. Please contact your administrator.",
 			wantNotContain: "csrf token mismatch",
 		},
 		{
-			name:           "unauthorized_renders_authorization_message",
-			err:            NewHTTPError(http.StatusUnauthorized, "unauthorised domain", nil),
+			name: "unauthorized_renders_authorization_message",
+			err: NewHTTPError(
+				http.StatusUnauthorized,
+				"unauthorised domain",
+				nil,
+			),
 			wantCode:       http.StatusUnauthorized,
 			wantContains:   "You are not authorized. Please contact your administrator.",
 			wantNotContain: "unauthorised domain",
 		},
 		{
-			name:           "gone_renders_session_expired",
-			err:            NewHTTPError(http.StatusGone, "login session expired, try again", nil),
+			name: "gone_renders_session_expired",
+			err: NewHTTPError(
+				http.StatusGone,
+				"login session expired, try again",
+				nil,
+			),
 			wantCode:       http.StatusGone,
 			wantContains:   "Your session has expired. Please try again.",
 			wantNotContain: "login session expired",
@@ -560,7 +572,11 @@ func TestWebAuthPagesCarryTheID(t *testing.T) {
 	provider := NewAuthProviderWeb("https://headscale.example")
 	id := types.MustAuthID()
 
-	require.Equal(t, "https://headscale.example/register/"+id.Raw(), provider.RegisterURL(id))
+	require.Equal(
+		t,
+		"https://headscale.example/register/"+id.Raw(),
+		provider.RegisterURL(id),
+	)
 	require.Equal(t, "https://headscale.example/auth/"+id.Raw(), provider.AuthURL(id))
 
 	for path, handler := range map[string]http.HandlerFunc{
@@ -587,7 +603,10 @@ func TestReadyHandler(t *testing.T) {
 
 	get := func() int {
 		rec := httptest.NewRecorder()
-		app.ReadyHandler(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ready", nil))
+		app.ReadyHandler(
+			rec,
+			httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ready", nil),
+		)
 
 		return rec.Code
 	}

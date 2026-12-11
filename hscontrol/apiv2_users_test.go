@@ -95,7 +95,12 @@ func TestAPIv2User_Get_DeviceCount(t *testing.T) {
 	}
 
 	got := getUserByID(t, api, userID(user))
-	assert.Equal(t, wantDevices, got.DeviceCount, "deviceCount aggregates the user's nodes")
+	assert.Equal(
+		t,
+		wantDevices,
+		got.DeviceCount,
+		"deviceCount aggregates the user's nodes",
+	)
 }
 
 func TestAPIv2User_Get_NotFound(t *testing.T) {

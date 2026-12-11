@@ -386,8 +386,13 @@ func TestRoutesTailnetOverlapCompat(t *testing.T) {
 
 			for _, name := range names {
 				want, got := c.Captures[name].Netmap.SelfNode, clients[name].Netmap().SelfNode
-				require.Equalf(t, prefixList(want.Addresses()), prefixList(got.Addresses()),
-					"%s: addresses differ from SaaS, so routes would name other nodes", name)
+				require.Equalf(
+					t,
+					prefixList(want.Addresses()),
+					prefixList(got.Addresses()),
+					"%s: addresses differ from SaaS, so routes would name other nodes",
+					name,
+				)
 			}
 
 			saasAddrs := saasAddrsByNode(c, clients)
@@ -413,12 +418,25 @@ func TestRoutesTailnetOverlapCompat(t *testing.T) {
 								node, ok := srv.State().GetNodeByID(nodeID)
 								require.True(t, ok)
 
-								overlapCheck(t, key+"approved",
+								overlapCheck(
+									t,
+									key+"approved",
 									sortedStrings(topo.ApprovedRoutes),
-									sortedStrings(util.PrefixesToString(node.ApprovedRoutes().AsSlice())))
+									sortedStrings(
+										util.PrefixesToString(
+											node.ApprovedRoutes().AsSlice(),
+										),
+									),
+								)
 							}
 
-							wantPeers, gotPeers := peerRoutes(want, clients), peerRoutes(nm, clients)
+							wantPeers, gotPeers := peerRoutes(
+								want,
+								clients,
+							), peerRoutes(
+								nm,
+								clients,
+							)
 							overlapCheck(t, key+"peers",
 								strings.Join(slices.Sorted(maps.Keys(wantPeers)), "\n"),
 								strings.Join(slices.Sorted(maps.Keys(gotPeers)), "\n"))
@@ -434,15 +452,37 @@ func TestRoutesTailnetOverlapCompat(t *testing.T) {
 								}
 							}
 
-							overlapCheck(t, key+"peer-routes",
-								strings.Join(slices.Sorted(slices.Values(wantRoutes)), "\n"),
-								strings.Join(slices.Sorted(slices.Values(gotRoutes)), "\n"))
+							overlapCheck(
+								t,
+								key+"peer-routes",
+								strings.Join(
+									slices.Sorted(slices.Values(wantRoutes)),
+									"\n",
+								),
+								strings.Join(
+									slices.Sorted(slices.Values(gotRoutes)),
+									"\n",
+								),
+							)
 
-							comparePacketFilter(t, nm, c.Captures[name], clients, saasAddrs,
-								key+"packet-filter", routeOverlapSkipReasons)
+							comparePacketFilter(
+								t,
+								nm,
+								c.Captures[name],
+								clients,
+								saasAddrs,
+								key+"packet-filter",
+								routeOverlapSkipReasons,
+							)
 
-							overlapCheck(t, key+"self-primary",
-								prefixList(want.SelfNode.PrimaryRoutes()), prefixList(nm.SelfNode.PrimaryRoutes()))
+							overlapCheck(
+								t,
+								key+"self-primary",
+								prefixList(
+									want.SelfNode.PrimaryRoutes(),
+								),
+								prefixList(nm.SelfNode.PrimaryRoutes()),
+							)
 							overlapCheck(t, key+"self-allowed",
 								selfAllowed(want.SelfNode), selfAllowed(nm.SelfNode))
 						})
@@ -508,7 +548,11 @@ func peerRoutes(
 		}
 
 		if _, ok := clients[name]; ok {
-			out[name] = "allowed " + prefixList(p.AllowedIPs()) + " primary " + prefixList(p.PrimaryRoutes())
+			out[name] = "allowed " + prefixList(
+				p.AllowedIPs(),
+			) + " primary " + prefixList(
+				p.PrimaryRoutes(),
+			)
 		}
 	}
 
@@ -581,7 +625,9 @@ func TestRoutesNodeRangeSingleNotServed(t *testing.T) {
 			router := servertest.NewClient(t, srv, "router",
 				servertest.WithUser(user), servertest.WithTags("tag:router"),
 				servertest.WithHostinfo(&tailcfg.Hostinfo{
-					BackendLogID: "servertest-router", Hostname: "router", RoutableIPs: routes,
+					BackendLogID: "servertest-router",
+					Hostname:     "router",
+					RoutableIPs:  routes,
 				}))
 			viewer := servertest.NewClient(t, srv, "viewer",
 				servertest.WithUser(user), servertest.WithTags("tag:client"))

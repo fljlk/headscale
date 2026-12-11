@@ -74,14 +74,20 @@ func registerUsers(api huma.API, b Backend) {
 		Summary:     "Get a user",
 		Tags:        usersTags,
 		Security:    security,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Errors: []int{
+			http.StatusUnauthorized,
+			http.StatusForbidden,
+			http.StatusNotFound,
+		},
 	}, scope.UsersRead), func(ctx context.Context, in *userByIDInput) (*userOutput, error) {
 		view, err := lookupUser(b, in.UserID)
 		if err != nil {
 			return nil, err
 		}
 
-		return &userOutput{Body: userFromView(view, b.State.ListNodesByUser(types.UserID(view.ID())))}, nil
+		return &userOutput{
+			Body: userFromView(view, b.State.ListNodesByUser(types.UserID(view.ID()))),
+		}, nil
 	})
 
 	huma.Register(api, requireScope(huma.Operation{
@@ -91,7 +97,11 @@ func registerUsers(api huma.API, b Backend) {
 		Summary:     "List users",
 		Tags:        usersTags,
 		Security:    security,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Errors: []int{
+			http.StatusUnauthorized,
+			http.StatusForbidden,
+			http.StatusNotFound,
+		},
 	}, scope.UsersRead), func(ctx context.Context, in *listUsersInput) (*listUsersOutput, error) {
 		err := requireDefaultTailnet(in.Tailnet)
 		if err != nil {
@@ -122,7 +132,10 @@ func registerUsers(api huma.API, b Backend) {
 
 		out.Body.Users = make([]User, 0, len(users))
 		for i := range users {
-			out.Body.Users = append(out.Body.Users, userFromView(users[i].View(), owned[ids[i]]))
+			out.Body.Users = append(
+				out.Body.Users,
+				userFromView(users[i].View(), owned[ids[i]]),
+			)
 		}
 
 		return out, nil

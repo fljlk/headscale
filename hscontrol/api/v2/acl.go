@@ -80,7 +80,12 @@ func registerACL(api huma.API, b Backend) {
 		Summary:     "Get the policy file",
 		Tags:        aclTags,
 		Security:    security,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusInternalServerError},
+		Errors: []int{
+			http.StatusUnauthorized,
+			http.StatusForbidden,
+			http.StatusNotFound,
+			http.StatusInternalServerError,
+		},
 	}, scope.PolicyFileRead), func(ctx context.Context, in *getACLInput) (*huma.StreamResponse, error) {
 		err := requireDefaultTailnet(in.Tailnet)
 		if err != nil {
@@ -111,8 +116,12 @@ func registerACL(api huma.API, b Backend) {
 		MaxBodyBytes:    1 << 20,
 		BodyReadTimeout: 5 * time.Second,
 		Errors: []int{
-			http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden,
-			http.StatusNotFound, http.StatusPreconditionFailed, http.StatusInternalServerError,
+			http.StatusBadRequest,
+			http.StatusUnauthorized,
+			http.StatusForbidden,
+			http.StatusNotFound,
+			http.StatusPreconditionFailed,
+			http.StatusInternalServerError,
 		},
 	}, scope.PolicyFile), func(ctx context.Context, in *setACLInput) (*huma.StreamResponse, error) {
 		err := requireDefaultTailnet(in.Tailnet)
@@ -134,7 +143,8 @@ func registerACL(api huma.API, b Backend) {
 		)
 
 		if in.IfMatch != "" {
-			match = func(state.PolicyDocument) bool { //nolint:contextcheck // the read has a deadline of its own, under the policy lock
+			//nolint:contextcheck // the read has a deadline of its own, under the policy lock
+			match = func(state.PolicyDocument) bool {
 				stored, err := b.State.StoredPolicy()
 				if err != nil && !errors.Is(err, types.ErrPolicyNotFound) {
 					loadErr = err
@@ -153,15 +163,21 @@ func registerACL(api huma.API, b Backend) {
 
 		// A stale ETag is refused before the policy is found invalid, as
 		// SaaS answers.
-		updated, cs, err := b.State.UpdatePolicyIf(in.RawBody, match) //nolint:contextcheck // the policy store has a deadline of its own, under the policy lock
+		//nolint:contextcheck // the policy store has a deadline of its own, under the policy lock
+		updated, cs, err := b.State.UpdatePolicyIf(in.RawBody, match)
 		b.Change(cs...)
 
 		if loadErr != nil {
-			return nil, mapError("setting policy", fmt.Errorf("loading policy: %w", loadErr))
+			return nil, mapError(
+				"setting policy",
+				fmt.Errorf("loading policy: %w", loadErr),
+			)
 		}
 
 		if errors.Is(err, state.ErrPolicyPrecondition) {
-			return nil, huma.Error412PreconditionFailed("precondition failed, invalid old hash")
+			return nil, huma.Error412PreconditionFailed(
+				"precondition failed, invalid old hash",
+			)
 		}
 
 		if err != nil {

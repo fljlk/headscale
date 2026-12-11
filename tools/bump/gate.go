@@ -83,7 +83,12 @@ func nixCheck(ctx context.Context, r *repo, name string) error {
 // Popping from the tip is safe because every area is exactly one commit, and it
 // is the cheapest correct answer: the gate cannot say which area broke, only
 // that the combination did.
-func enforceFinalGate(ctx context.Context, r *repo, results []result, level string) ([]result, error) {
+func enforceFinalGate(
+	ctx context.Context,
+	r *repo,
+	results []result,
+	level string,
+) ([]result, error) {
 	for {
 		err := finalGate(ctx, r, level)
 		if err == nil {
@@ -104,7 +109,8 @@ func enforceFinalGate(ctx context.Context, r *repo, results []result, level stri
 
 		log.Printf("gate failed, dropping area %s", results[newest].Area)
 
-		if _, err := r.run(ctx, "git", "reset", "--hard", "HEAD~1"); err != nil { //nolint:noinlineerr
+		//nolint:noinlineerr
+		if _, err := r.run(ctx, "git", "reset", "--hard", "HEAD~1"); err != nil {
 			return results, err
 		}
 

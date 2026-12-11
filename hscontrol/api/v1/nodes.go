@@ -149,7 +149,11 @@ type expireNodeInput struct {
 // expireQueryParams documents the query Resolve reads; the input struct
 // cannot, since Huma's parser would read some forms the gateway refused.
 var expireQueryParams = []*huma.Param{
-	{Name: "expiry", In: "query", Schema: &huma.Schema{Type: huma.TypeString, Format: "date-time"}},
+	{
+		Name:   "expiry",
+		In:     "query",
+		Schema: &huma.Schema{Type: huma.TypeString, Format: "date-time"},
+	},
 	{
 		Name: "disableExpiry", In: "query",
 		Description: "When true, sets expiry to null (node will never expire).",
@@ -453,7 +457,9 @@ func registerNodeWriteOps(api huma.API, b Backend) {
 			// way.
 			if b := in.Body.DisableExpiry; b != nil {
 				if in.queryDisable != nil && *in.queryDisable != *b {
-					return nil, huma.Error400BadRequest("disableExpiry in the query and the body differ")
+					return nil, huma.Error400BadRequest(
+						"disableExpiry in the query and the body differ",
+					)
 				}
 
 				disableExpiry = disableExpiry || *b
@@ -461,8 +467,11 @@ func registerNodeWriteOps(api huma.API, b Backend) {
 
 			// Two different times leave no safe guess; expiring now would lose
 			// the node.
-			if customExpiry != nil && in.Body.Expiry != nil && !customExpiry.Equal(*in.Body.Expiry) {
-				return nil, huma.Error400BadRequest("expiry in the query and the body differ")
+			if customExpiry != nil && in.Body.Expiry != nil &&
+				!customExpiry.Equal(*in.Body.Expiry) {
+				return nil, huma.Error400BadRequest(
+					"expiry in the query and the body differ",
+				)
 			}
 
 			if customExpiry == nil {
@@ -471,7 +480,9 @@ func registerNodeWriteOps(api huma.API, b Backend) {
 		}
 
 		if disableExpiry && customExpiry != nil {
-			return nil, huma.Error400BadRequest("cannot set both disable_expiry and expiry")
+			return nil, huma.Error400BadRequest(
+				"cannot set both disable_expiry and expiry",
+			)
 		}
 
 		expiry := time.Now()
@@ -604,7 +615,9 @@ func registerNodeAdminOps(api huma.API, b Backend) {
 
 			maskErr := util.CheckRouteMasked(prefix)
 			if maskErr != nil {
-				return nil, huma.Error400BadRequest(prefix.String() + " " + maskErr.Error())
+				return nil, huma.Error400BadRequest(
+					prefix.String() + " " + maskErr.Error(),
+				)
 			}
 
 			// One exit route implies both families, else the client won't
@@ -685,7 +698,10 @@ func registerNodeAdminOps(api huma.API, b Backend) {
 		Security:    bearerAuth,
 	}, func(ctx context.Context, in *backfillNodeIPsInput) (*backfillNodeIPsOutput, error) {
 		if !in.Confirmed {
-			return nil, huma.Error400BadRequest("backfilling node IPs", errBackfillNotConfirmed)
+			return nil, huma.Error400BadRequest(
+				"backfilling node IPs",
+				errBackfillNotConfirmed,
+			)
 		}
 
 		changes, cs, err := b.State.BackfillNodeIPs()

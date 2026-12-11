@@ -235,11 +235,13 @@ func TestWrite_ProducesCommentHeader(t *testing.T) {
 		t.Errorf("header missing stats line; got:\n%s", header)
 	}
 
-	if !strings.Contains(header, "Captured at:") || !strings.Contains(header, "2026-04-07T12:34:56Z") {
+	if !strings.Contains(header, "Captured at:") ||
+		!strings.Contains(header, "2026-04-07T12:34:56Z") {
 		t.Errorf("header missing capture timestamp; got:\n%s", header)
 	}
 
-	if !strings.Contains(header, "tool version:") || !strings.Contains(header, "capture-test-0.0.0") {
+	if !strings.Contains(header, "tool version:") ||
+		!strings.Contains(header, "capture-test-0.0.0") {
 		t.Errorf("header missing tool version; got:\n%s", header)
 	}
 
@@ -319,7 +321,11 @@ func TestRead_HuJSONWithComments(t *testing.T) {
 	}
 
 	if c.SchemaVersion != testcapture.SchemaVersion {
-		t.Errorf("SchemaVersion = %d, want %d", c.SchemaVersion, testcapture.SchemaVersion)
+		t.Errorf(
+			"SchemaVersion = %d, want %d",
+			c.SchemaVersion,
+			testcapture.SchemaVersion,
+		)
 	}
 }
 
@@ -541,7 +547,11 @@ func TestWrite_V1FileUnchanged(t *testing.T) {
 	}
 
 	if string(got) != v1File {
-		t.Errorf("v1 file changed on rewrite\n--- want ---\n%s\n--- got ---\n%s", v1File, got)
+		t.Errorf(
+			"v1 file changed on rewrite\n--- want ---\n%s\n--- got ---\n%s",
+			v1File,
+			got,
+		)
 	}
 }
 
@@ -561,15 +571,29 @@ func sampleStepsCapture(t *testing.T) *testcapture.Capture {
 	c := sampleACLCapture()
 	c.TestID = "route-approval"
 	c.ClientVersion = "1.102.5, capver 142"
-	c.NodeIDs = map[string]tailcfg.NodeID{"user1": 101, "tagged-server": 102, "tagged-server#2": 103}
+	c.NodeIDs = map[string]tailcfg.NodeID{
+		"user1":           101,
+		"tagged-server":   102,
+		"tagged-server#2": 103,
+	}
 	c.Steps = []testcapture.Step{
 		{
 			Name:   "b0-join",
 			At:     time.Date(2026, 4, 7, 12, 40, 0, 0, time.UTC),
 			Result: "observed",
 			Actions: []testcapture.Action{
-				{Kind: "join", Node: "tagged-server", Key: "K-router", RequestTags: &[]string{}},
-				{Kind: "cli", Node: "tagged-server", Args: []string{"set", "--advertise-routes=10.99.1.0/24"}, Exit: new(0)},
+				{
+					Kind:        "join",
+					Node:        "tagged-server",
+					Key:         "K-router",
+					RequestTags: &[]string{},
+				},
+				{
+					Kind: "cli",
+					Node: "tagged-server",
+					Args: []string{"set", "--advertise-routes=10.99.1.0/24"},
+					Exit: new(0),
+				},
 				{
 					Kind:      "api",
 					Principal: "admin",
@@ -578,15 +602,21 @@ func sampleStepsCapture(t *testing.T) *testcapture.Capture {
 					Header:    map[string]string{"Content-Type": "application/json"},
 					Body:      json.RawMessage(`{"routes":["10.99.1.0/24"]}`),
 					Status:    200,
-					Response:  json.RawMessage(`{"advertisedRoutes":["10.99.1.0/24"],"enabledRoutes":[]}`),
-					OffsetMS:  15,
+					Response: json.RawMessage(
+						`{"advertisedRoutes":["10.99.1.0/24"],"enabledRoutes":[]}`,
+					),
+					OffsetMS: 15,
 				},
 				{
-					Kind:     "token",
-					Client:   "C-read",
-					Scope:    new("devices:routes:read devices:core:read devices:routes:read"),
-					Status:   200,
-					Response: json.RawMessage(`{"scope":"devices:routes:read devices:core:read","token_type":"Bearer"}`),
+					Kind:   "token",
+					Client: "C-read",
+					Scope: new(
+						"devices:routes:read devices:core:read devices:routes:read",
+					),
+					Status: 200,
+					Response: json.RawMessage(
+						`{"scope":"devices:routes:read devices:core:read","token_type":"Bearer"}`,
+					),
 				},
 				{Kind: "token", Client: "C-read", Status: 200},
 			},
@@ -594,7 +624,13 @@ func sampleStepsCapture(t *testing.T) *testcapture.Capture {
 				"tagged-server": {BackendState: "Running"},
 			},
 			Register: map[string][]testcapture.RegisterAttempt{
-				"tagged-server": {{NodeKey: "nk-1", NodeKeyExpired: new(false), MachineAuthorized: new(true)}},
+				"tagged-server": {
+					{
+						NodeKey:           "nk-1",
+						NodeKeyExpired:    new(false),
+						MachineAuthorized: new(true),
+					},
+				},
 			},
 			Frames: map[string][]testcapture.Frame{"user1": {frame}},
 		},
@@ -655,7 +691,10 @@ func TestWriteReadRoundtrip_Steps(t *testing.T) {
 	}
 
 	if out.Steps[0].Actions[1].RequestTags != nil {
-		t.Errorf("RequestTags on cli action = %v, want nil", out.Steps[0].Actions[1].RequestTags)
+		t.Errorf(
+			"RequestTags on cli action = %v, want nil",
+			out.Steps[0].Actions[1].RequestTags,
+		)
 	}
 
 	if got := string(out.Steps[1].Actions[0].Body); got != `""` {
@@ -794,7 +833,10 @@ func TestAppendRegisterLine(t *testing.T) {
 	// A follow-up still waiting for approval has no answer yet.
 	pending, _ := testcapture.AppendRegisterLine(nil, lines[12])
 	if pending[0].MachineAuthorized != nil {
-		t.Errorf("unanswered attempt has MachineAuthorized = %v", *pending[0].MachineAuthorized)
+		t.Errorf(
+			"unanswered attempt has MachineAuthorized = %v",
+			*pending[0].MachineAuthorized,
+		)
 	}
 }
 
@@ -818,7 +860,9 @@ func TestParseMapResponse_KeepsEmpty(t *testing.T) {
 		t.Fatalf("ParseMapResponse: %v", err)
 	}
 
-	unchanged, err := testcapture.ParseMapResponse([]byte(`{"ControlTime": "2026-10-17T09:13:15Z"}`))
+	unchanged, err := testcapture.ParseMapResponse(
+		[]byte(`{"ControlTime": "2026-10-17T09:13:15Z"}`),
+	)
 	if err != nil {
 		t.Fatalf("ParseMapResponse: %v", err)
 	}
@@ -846,11 +890,13 @@ func TestParseMapResponse_KeepsEmpty(t *testing.T) {
 	frames := c.Steps[0].Frames["user1"]
 
 	got := frames[0]
-	if got.Response == nil || got.Response.PacketFilter != nil || got.Response.Domain != "example.com" {
+	if got.Response == nil || got.Response.PacketFilter != nil ||
+		got.Response.Domain != "example.com" {
 		t.Errorf("Response = %+v, want Domain set and PacketFilter dropped", got.Response)
 	}
 
-	if p := got.Response.PeersChangedPatch; len(p) != 2 || p[0].Endpoints != nil || p[1].DERPRegion != 2 {
+	if p := got.Response.PeersChangedPatch; len(p) != 2 || p[0].Endpoints != nil ||
+		p[1].DERPRegion != 2 {
 		t.Errorf("PeersChangedPatch = %+v, want two patches, Endpoints dropped", p)
 	}
 
